@@ -1,12 +1,7 @@
-"""AI Admin Chat Service
-
-Provides conversational interface for administrative queries and two-phase confirmed
-database modifications.
-"""
+"""Deterministic admin commands and confirmed database modifications."""
 
 from __future__ import annotations
 
-import json
 import uuid
 from typing import Any
 
@@ -18,7 +13,6 @@ from sqlalchemy.orm import selectinload
 from ai.schemas.ai_schemas import AIChatRequest, AIChatResponse, ProposedActionDTO
 from ai.services.action_confirmation import ProposedAction, pending_action_store
 from ai.services.action_executor import action_executor
-from ai.services.ollama_service import get_ollama_service
 from app.models.auth import User
 from app.models.disease import Disease, DiseaseSymptom
 from app.models.enums import PathogenType
@@ -29,11 +23,7 @@ log = structlog.get_logger(__name__)
 
 
 class AdminChatService:
-    """AI-powered admin chat with two-phase confirmed database modifications."""
-
-    def __init__(self) -> None:
-        self.ollama = get_ollama_service()
-        self.conversation_history: dict[str, list[dict[str, str]]] = {}
+    """Admin commands with two-phase confirmed database modifications."""
 
     async def handle_admin_chat(
         self,
@@ -63,10 +53,6 @@ class AdminChatService:
             conversation_id=conversation_id,
             locale=request.locale,
         )
-
-        if conversation_id not in self.conversation_history:
-            self.conversation_history[conversation_id] = []
-        history = self.conversation_history[conversation_id]
 
         # -------------------------------------------------------------------
         # Step 1: Check for conversational confirmation or cancellation
@@ -104,13 +90,9 @@ class AdminChatService:
                 f"🚫 សកម្មភាព '{pending.summary}' ត្រូវបានបោះបង់។ គ្មានការកែប្រែទិន្នន័យឡើយ។",
                 request.locale,
             )
-            history.append({"role": "user", "content": request.message})
-            history.append({"role": "assistant", "content": cancel_msg})
-
             return AIChatResponse(
                 message=cancel_msg,
                 conversation_id=conversation_id,
-                needs_diagnosis=False,
                 metadata={"cancelled_action_id": pending.action_id},
             )
 
@@ -181,13 +163,9 @@ class AdminChatService:
                         )
                         raise
 
-                    history.append({"role": "user", "content": request.message})
-                    history.append({"role": "assistant", "content": exec_msg})
-
                     return AIChatResponse(
                         message=exec_msg,
                         conversation_id=conversation_id,
-                        needs_diagnosis=False,
                         actions_taken=actions,
                         metadata={"confirmed_action_id": consumed.action_id},
                     )
@@ -200,7 +178,6 @@ class AdminChatService:
                     return AIChatResponse(
                         message=err_msg,
                         conversation_id=conversation_id,
-                        needs_diagnosis=False,
                     )
             elif is_casual_reply or (
                 is_destructive and any(t in msg_lower for t in ["proceed", "yes"])
@@ -230,7 +207,6 @@ class AdminChatService:
                 return AIChatResponse(
                     message=guard_msg,
                     conversation_id=conversation_id,
-                    needs_diagnosis=False,
                     proposed_action=None,
                     metadata={"pending_action_id": pending.action_id},
                 )
@@ -238,7 +214,7 @@ class AdminChatService:
         # -------------------------------------------------------------------
         # Step 2: Analyze intent
         # -------------------------------------------------------------------
-        intent = await self._analyze_intent(request.message, request.locale)
+        intent = self._analyze_intent(request.message)
         action_name = intent.get("action", "chat")
         data = intent.get("data", {})
 
@@ -259,7 +235,7 @@ class AdminChatService:
             actions_taken.extend(actions)
 
         elif action_name == "help":
-            response_message = await self._get_help_message(request.locale)
+            response_message = self._get_help_message(request.locale)
 
         # -------------------------------------------------------------------
         # Step 3: Propose Mutating Actions (Never execute immediately)
@@ -313,20 +289,11 @@ class AdminChatService:
                 actions_taken.append({"action": "proposed_delete_symptom", "action_id": proposal.action_id})
 
         else:
-            # General conversation
-            response_message = await self._general_chat(request.message, history, request.locale)
-
-        # Update conversational history
-        history.append({"role": "user", "content": request.message})
-        history.append({"role": "assistant", "content": response_message})
-        if len(history) > 20:
-            self.conversation_history[conversation_id] = history[-20:]
+            response_message = self._get_help_message(request.locale)
 
         return AIChatResponse(
             message=response_message,
             conversation_id=conversation_id,
-            needs_diagnosis=False,
-            extracted_symptoms=None,
             actions_taken=actions_taken,
             proposed_action=proposed_action_dto,
         )
@@ -1084,7 +1051,7 @@ class AdminChatService:
     # Intent Detection
     # =========================================================================
 
-    async def _analyze_intent(self, message: str, locale: str) -> dict[str, Any]:
+    def _analyze_intent(self, message: str) -> dict[str, Any]:
         """Analyze user message to determine intent and extract parameters."""
         message_lower = message.lower()
 
@@ -1165,40 +1132,7 @@ class AdminChatService:
         if any(keyword in message_lower for keyword in help_keywords):
             return {"action": "help", "data": {}, "query": ""}
 
-        # FALLBACK TO AI
-        prompt = f"""Analyze this admin message and determine the intent.
-
-Message: "{message}"
-
-Available actions:
-- list_diseases: List all diseases
-- list_symptoms: List all symptoms
-- create_disease: Create a new disease (extract: name, pathogen_type, description)
-- update_disease: Update existing disease (extract: disease_name or id, fields to update)
-- delete_disease: Delete a disease (extract: disease_name or id)
-- create_symptom: Create a new symptom (extract: label, code, category)
-- delete_symptom: Delete a symptom (extract: symptom_label or id)
-- update_symptom: Update existing symptom (extract: symptom_label, fields to update)
-- search: Search for diseases or symptoms (extract: query)
-- help: Ask for help or available commands
-- chat: General conversation
-
-Respond ONLY with valid JSON:
-{{
-  "action": "action_name",
-  "data": {{}},
-  "query": ""
-}}
-"""
-        try:
-            ai_response = await self.ollama.generate(prompt=prompt, temperature=0.1)
-            parsed = self._extract_json(ai_response)
-            if parsed and "action" in parsed:
-                return parsed
-        except Exception as exc:
-            log.warning("admin_chat.ai_intent_fallback_failed", error=str(exc))
-
-        return {"action": "chat", "data": {}, "query": ""}
+        return {"action": "help", "data": {}, "query": ""}
 
     def _extract_entity_name(self, message: str, keywords: list[str]) -> str:
         """Extract entity name from command string."""
@@ -1237,42 +1171,7 @@ Respond ONLY with valid JSON:
         else:
             return "fungal"
 
-    def _extract_json(self, text: str) -> dict[str, Any] | None:
-        """Extract JSON from LLM generation."""
-        import re
-
-        clean = text.strip()
-        if clean.startswith("```"):
-            clean = re.sub(r"^```(?:json)?\s*\n", "", clean)
-            clean = re.sub(r"\n```\s*$", "", clean)
-
-        match = re.search(r"\{.*\}", clean, re.DOTALL)
-        if match:
-            try:
-                return json.loads(match.group(0))
-            except json.JSONDecodeError:
-                pass
-        return None
-
-    async def _general_chat(self, message: str, history: list[dict[str, str]], locale: str) -> str:
-        """Handle general conversation."""
-        prompt = f"""You are the Sunflower Expert System AI Administrator Assistant.
-Language: {'Khmer' if locale == 'km' else 'English'}
-
-User message: "{message}"
-
-Respond helpfully and concisely. Mention that you can list diseases, search symptoms, or propose database modifications upon command.
-"""
-        try:
-            return await self.ollama.generate(prompt=prompt, temperature=0.7)
-        except Exception:
-            return self._translate(
-                "I am your botanical admin assistant. You can ask me to list diseases, search symptoms, or propose creating, updating, or deleting records.",
-                "ខ្ញុំជាជំនួយការរដ្ឋបាលឆ្លាតវៃ។ អ្នកអាចស្នើឱ្យខ្ញុំបង្ហាញបញ្ជីជំងឺ ស្វែងរករោគសញ្ញា ឬស្នើបង្កើត កែសម្រួល ឬលុបទិន្នន័យ។",
-                locale,
-            )
-
-    async def _get_help_message(self, locale: str) -> str:
+    def _get_help_message(self, locale: str) -> str:
         """Return formatted help message."""
         return self._translate(
             """**Available Admin Commands:**
@@ -1315,13 +1214,6 @@ Respond helpfully and concisely. Mention that you can list diseases, search symp
         return km if locale == "km" else en
 
 
-# Singleton instance
-_admin_chat_service: AdminChatService | None = None
-
-
 def get_admin_chat_service() -> AdminChatService:
-    """Get or create admin chat service instance."""
-    global _admin_chat_service
-    if _admin_chat_service is None:
-        _admin_chat_service = AdminChatService()
-    return _admin_chat_service
+    """Create a stateless admin command service."""
+    return AdminChatService()

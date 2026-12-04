@@ -48,7 +48,7 @@ The frontend is already configured in `frontend/vercel.json` to proxy API reques
    | `COOKIE_SECURE` | `true` | `true` |
    | `CSRF_REQUIRE_TOKEN` | `true` | `true` |
    | `RATE_LIMIT_ENABLED` | `true` | `true` |
-   | `AI_ENABLED` | `false` (or `true` if Ollama is connected) | `false` |
+   | `AI_ENABLED` | `false` (or `true` to enable admin commands) | `false` |
 
 ---
 

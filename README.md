@@ -13,7 +13,7 @@
 [![PWA Ready](https://img.shields.io/badge/PWA-Offline_First-5A0FC8.svg?logo=pwa&logoColor=white)](https://web.dev/progressive-web-apps/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-An intelligent, bilingual (**English & Khmer ភាសាខ្មែរ**) agricultural expert system designed for diagnosing sunflower crop diseases. Features multi-step anatomical symptom analysis, multimodal AI photo inspection, offline-first PWA field capabilities, side-by-side disease comparison, downloadable branded PDF reports, real-time Recharts visual analytics, and comprehensive agronomist disease catalog management.
+An intelligent, bilingual (**English & Khmer ភាសាខ្មែរ**) agricultural expert system designed for diagnosing sunflower crop diseases. Features multi-step anatomical symptom analysis, catalog photo uploads, offline-first PWA field capabilities, side-by-side disease comparison, downloadable branded PDF reports, real-time Recharts visual analytics, and comprehensive agronomist disease catalog management.
 
 ---
 
@@ -50,7 +50,7 @@ An intelligent, bilingual (**English & Khmer ភាសាខ្មែរ**) agri
 - 📶 **Offline-First Progressive Web App (PWA)**: Complete offline support powered by Service Workers and an IndexedDB queue with automated sync when network connectivity is restored.
 - 📄 **Downloadable & Shareable PDF Diagnostic Report (`/result`)**: Export clean branded diagnostic scorecards as high-resolution PDFs (`jspdf` + `html2canvas`) or share directly via the native Web Share API.
 - 🔬 **Side-by-Side Disease Comparison Tool (`/diseases/compare`)**: Compare 2–3 diseases simultaneously to distinguish lookalike symptoms (e.g. Downy Mildew vs Powdery Mildew) and verify chemical/fungicide compatibility.
-- 💬 **Botanical AI Crop Advisor**: Multimodal conversational assistant supporting crop photo uploads, contextual diagnosis questions, and agricultural recommendations.
+- 🧭 **Rule-Based Diagnosis**: Symptom selection produces scored disease candidates with matched and missing evidence, descriptions, treatment, and prevention from the knowledge base. Catalog photos can be uploaded, but are not automatically analyzed.
 - 🌐 **Full Bilingual Support (English & Khmer ភាសាខ្មែរ)**: Localized agronomic terminology, symptom definitions, disease descriptions, and management protocols.
 - 👤 **Grower Account & Diagnosis History**: Track historical crop evaluations, confidence scores, and field diagnoses over time.
 
@@ -99,17 +99,12 @@ graph TD
         pgAdmin["pgAdmin 4 Web Interface (Port 5050)"]
     end
 
-    subgraph AI["Optional AI Layer"]
-        Ollama["Local Ollama / Botanical Vision & Text LLM"]
-    end
-
     UI -->|REST API + HttpOnly Cookies| API
     PWA -.->|Background Sync| API
     API --> ORM
     ORM -->|Dev / Local| LocalDB
     ORM -->|Staging / Production| CloudDB
     pgAdmin -->|Port 5432| LocalDB
-    API -.->|Multimodal Analysis| Ollama
 ```
 
 ### Technology Breakdown
@@ -411,7 +406,7 @@ Expert_sunflower-deploy/
 ├── .github/                       # GitHub Actions CI/CD workflows
 │   └── workflows/ci.yml           # Automated multi-job test & build pipeline
 ├── backend/                       # FastAPI REST API & Agronomic Engine
-│   ├── ai/                        # Botanical LLM & Vision diagnostics services
+│   ├── ai/                        # Admin commands and confirmed actions
 │   ├── alembic/                   # Database migrations (revisions 0001 -> 0004)
 │   ├── app/                       # Core FastAPI application
 │   │   ├── api/v1/routes/         # API endpoint routers (auth, diagnosis, diseases, etc.)
@@ -444,7 +439,7 @@ Expert_sunflower-deploy/
 ├── caddy/                         # Caddy reverse proxy configuration
 │   └── Caddyfile                  # TLS reverse proxy & security headers
 ├── docs/                          # Comprehensive System Documentation
-│   ├── ai/                        # AI admin, permissions & integration guides
+│   ├── ai/                        # Admin command and permission guides
 │   ├── guides/                    # Setup, onboarding, checklists & quick references
 │   ├── BACKEND_DEPLOYMENT_GUIDE.md# Production deployment guide (Render, Supabase)
 │   ├── ARCHITECTURE.md            # Technical system architecture
@@ -507,7 +502,7 @@ git push origin <your-branch-name>
 ```
 
 > [!TIP]
-> For a full pre-flight checklist, refer to the **[Pre-Push Checklist](docs/guides/PRE_PUSH_CHECKLIST.md)** and **[Ready to Push Guide](docs/guides/READY_TO_PUSH.md)**.
+> For a full pre-flight checklist, refer to the **[Pre-Push Checklist](docs/guides/PRE_PUSH_CHECKLIST.md)**.
 
 ---
 
@@ -518,11 +513,9 @@ Explore the following documents in [`docs/`](docs/) for in-depth technical refer
 - **[Backend Deployment Guide](docs/BACKEND_DEPLOYMENT_GUIDE.md)**: Production deployment instructions for Render, Supabase, and Vercel.
 - **[System Architecture](docs/ARCHITECTURE.md)**: Core architectural concepts, RBAC matrix, and security model.
 - **[Pre-Push Checklist](docs/guides/PRE_PUSH_CHECKLIST.md)**: Pre-flight checks before pushing to GitHub.
-- **[Ready to Push Guide](docs/guides/READY_TO_PUSH.md)**: Step-by-step push and repository setup instructions.
 - **[Supabase Migration Report](docs/SUPABASE_MIGRATION_EXECUTION_REPORT.md)**: Detailed report of Supabase migration and data validation.
 - **[Developer Setup Instructions](docs/guides/SETUP_INSTRUCTIONS.md)**: Step-by-step developer onboarding guide.
 - **[Quick Reference Guide](docs/guides/QUICK_REFERENCE.md)**: Common CLI commands, endpoints, and developer workflows.
-- **[AI Integration & Advisor Guide](docs/ai/AI_INTEGRATION.md)**: Botanical crop advisor and Ollama integration details.
 - **[Operations & Backup Guide](docs/OPERATIONS_AND_BACKUP.md)**: Automated backup, verification, and disaster recovery.
 
 ---

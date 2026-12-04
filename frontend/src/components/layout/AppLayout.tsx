@@ -22,8 +22,8 @@ import { AppFooter } from "./AppFooter";
 import { ThemeBackground } from "./ThemeBackground";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
 
-const LazyAIChatWidget = lazy(() =>
-  import("@/features/ai-assistant").then((m) => ({ default: m.AIChatWidget })),
+const LazyAdminCommandWidget = lazy(() =>
+  import("@/features/admin-commands").then((m) => ({ default: m.AdminCommandWidget })),
 );
 
 interface NavItem {
@@ -78,10 +78,11 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.JS
       {/* Responsive Theme-Aware Botanical Ambient Background */}
       <ThemeBackground />
 
-      {/* AI Chat Widget (deferred off critical path) */}
-      <Suspense fallback={null}>
-        <LazyAIChatWidget />
-      </Suspense>
+      {(user?.role === "admin" || user?.role === "agronomist") && (
+        <Suspense fallback={null}>
+          <LazyAdminCommandWidget />
+        </Suspense>
+      )}
 
       {/* Modern Botanical Header */}
       <header className="sticky top-0 z-40 bg-[var(--color-bg-card)]/90 dark:bg-[#111C15]/90 backdrop-blur-md border-b border-[var(--color-border)] transition-colors shadow-2xs">

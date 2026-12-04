@@ -1,9 +1,4 @@
-/**
- * AI Assistant Chat Widget - Sunflower Botanical Theme
- *
- * Floating conversational AI crop advisor crafted to match the Sunflower
- * Expert System's botanical glassmorphic visual language (Amber & Emerald).
- */
+/** Floating admin command widget. */
 
 import type React from 'react';
 import { useState, useRef, useEffect } from 'react';
@@ -12,8 +7,6 @@ import {
   X,
   Send,
   Loader2,
-  Image as ImageIcon,
-  Sparkles,
   Shield,
   Trash2,
   GripVertical,
@@ -22,14 +15,12 @@ import {
 } from 'lucide-react';
 import { SunflowerIcon } from '@/components/ui/SunflowerIcon';
 import {
-  chatWithAI,
-  adminChatWithAI,
-  analyzeImage,
+  runAdminCommand,
   confirmAdminAction,
   cancelAdminAction,
-  type AIChatResponse,
+  type AdminCommandResponse,
   type ProposedActionDTO,
-} from '@/api/ai';
+} from '@/api/adminCommands';
 import { useAuth } from '@/features/auth';
 
 interface Message {
@@ -42,23 +33,23 @@ interface Message {
 
 const QUICK_PROMPTS = [
   {
-    en: 'How to identify Downy Mildew?',
-    km: 'តើត្រូវសម្គាល់ជំងឺស្រឡទឹករោយយ៉ាងដូចម្តេច?',
+    en: 'List diseases',
+    km: 'បង្ហាញជំងឺទាំងអស់',
     icon: '🌻',
   },
   {
-    en: 'What causes yellow spots on leaves?',
-    km: 'តើអ្វីបណ្តាលឱ្យមានស្នាមលឿងលើស្លឹក?',
+    en: 'List symptoms',
+    km: 'បង្ហាញរោគសញ្ញាទាំងអស់',
     icon: '🍂',
   },
   {
-    en: 'Treatment for Sclerotinia Head Rot',
-    km: 'វិធីព្យាបាលជំងឺក្បាលផ្ការលួយ Sclerotinia',
+    en: 'Help with commands',
+    km: 'ជំនួយពាក្យបញ្ជា',
     icon: '🛡️',
   },
 ];
 
-export function AIChatWidget(): React.JSX.Element | null {
+export function AdminCommandWidget(): React.JSX.Element | null {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -66,12 +57,9 @@ export function AIChatWidget(): React.JSX.Element | null {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [conversationId, setConversationId] = useState<string | undefined>();
-  const [selectedImage, setSelectedImage] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [executingActionId, setExecutingActionId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Draggable button position state (persisted to localStorage)
   const [position, setPosition] = useState<{ x: number; y: number } | null>(() => {
@@ -228,13 +216,11 @@ export function AIChatWidget(): React.JSX.Element | null {
 
   const handleSend = async (messageText?: string) => {
     const textToSend = (messageText ?? input).trim();
-    if ((!textToSend && !selectedImage) || isLoading || !user) return;
+    if (!textToSend || isLoading || !isAdminOrExpert) return;
 
     const userMessage: Message = {
       role: 'user',
-      content: selectedImage
-        ? `${textToSend || 'Analyze this crop photo'} [Photo attached]`
-        : textToSend,
+      content: textToSend,
       timestamp: new Date(),
     };
 
@@ -243,69 +229,11 @@ export function AIChatWidget(): React.JSX.Element | null {
     setIsLoading(true);
 
     try {
-      let response: AIChatResponse;
-
-      // If image is selected, use image analysis
-      if (selectedImage) {
-        const reader = new FileReader();
-        const imageBase64 = await new Promise<string>((resolve, reject) => {
-          reader.onload = () => {
-            const base64 = reader.result as string;
-            const parts = base64.split(',');
-            const base64Data = parts[1];
-            if (base64Data) {
-              resolve(base64Data);
-            } else {
-              reject(new Error('Invalid image format'));
-            }
-          };
-          reader.onerror = () => reject(new Error('Failed to read image'));
-          reader.readAsDataURL(selectedImage);
-        });
-
-        const imageAnalysis = await analyzeImage({
-          image_base64: imageBase64,
-          locale: i18n.language,
-          additional_context: textToSend,
-        });
-
-        response = {
-          message: imageAnalysis.analysis_text,
-          conversation_id: conversationId ?? crypto.randomUUID(),
-          needs_diagnosis: imageAnalysis.observations.visible_symptoms.length > 0,
-          extracted_symptoms: {
-            crop: imageAnalysis.observations.crop_identified || '',
-            plant_part: imageAnalysis.observations.plant_parts,
-            symptoms: imageAnalysis.observations.visible_symptoms,
-            color_changes: imageAnalysis.observations.color_abnormalities,
-            spots: imageAnalysis.observations.spots_lesions,
-            pests: imageAnalysis.observations.pests_visible,
-            environment: [],
-            duration: '',
-            severity: '',
-            confidence: imageAnalysis.observations.crop_confidence || 0,
-          },
-        };
-
-        // Clear image after sending
-        setSelectedImage(null);
-        setImagePreview(null);
-      } else {
-        // Regular chat - use admin endpoint for admin/expert users
-        if (isAdminOrExpert) {
-          response = await adminChatWithAI({
-            message: userMessage.content,
-            locale: i18n.language,
-            conversation_id: conversationId || '',
-          });
-        } else {
-          response = await chatWithAI({
-            message: userMessage.content,
-            locale: i18n.language,
-            conversation_id: conversationId || '',
-          });
-        }
-      }
+      const response: AdminCommandResponse = await runAdminCommand({
+        message: userMessage.content,
+        locale: i18n.language,
+        conversation_id: conversationId || '',
+      });
 
       setConversationId(response.conversation_id);
 
@@ -319,10 +247,10 @@ export function AIChatWidget(): React.JSX.Element | null {
 
       setMessages((prev) => [...prev, assistantMessage]);
     } catch (error) {
-      console.error('AI chat error:', error);
+      console.error('Admin command error:', error);
       const errorMessage: Message = {
         role: 'assistant',
-        content: t('ai.error', 'Sorry, I encountered an error. Please try again.'),
+        content: t('adminCommands.error', 'Sorry, I encountered an error. Please try again.'),
         timestamp: new Date(),
       };
       setMessages((prev) => [...prev, errorMessage]);
@@ -419,31 +347,9 @@ export function AIChatWidget(): React.JSX.Element | null {
   const handleReset = () => {
     setMessages([]);
     setConversationId(undefined);
-    setSelectedImage(null);
-    setImagePreview(null);
   };
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedImage(file);
-      const reader = new FileReader();
-      reader.onload = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleRemoveImage = () => {
-    setSelectedImage(null);
-    setImagePreview(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
-  if (!user) return null;
+  if (!isAdminOrExpert) return null;
 
   const isKhmer = i18n.language === 'km';
 
@@ -466,8 +372,8 @@ export function AIChatWidget(): React.JSX.Element | null {
           className={`fixed z-50 group flex items-center focus:outline-hidden touch-none select-none ${
             isDragging ? 'cursor-grabbing scale-105 shadow-2xl' : 'cursor-grab hover:scale-105'
           } ${!isDragging ? 'transition-transform duration-200' : ''}`}
-          aria-label={t('ai.openChat', 'Open AI Assistant (Drag to move)')}
-          title={isDragging ? undefined : t('ai.dragTooltip', 'Drag to move anywhere, click to open')}
+          aria-label={t('adminCommands.openChat', 'Open admin commands')}
+          title={isDragging ? undefined : t('adminCommands.dragTooltip', 'Drag to move anywhere, click to open')}
         >
           {/* Subtle sunflower golden halo animation */}
           <div className="absolute inset-0 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-emerald-500 opacity-60 blur-md group-hover:opacity-90 group-hover:blur-lg transition-all duration-300 animate-pulse pointer-events-none" />
@@ -477,7 +383,7 @@ export function AIChatWidget(): React.JSX.Element | null {
             {/* Drag Grip Handle */}
             <div
               className="text-white/60 group-hover:text-white/90 transition-colors flex items-center -mr-1"
-              title={t('ai.dragHandle', 'Drag to move')}
+              title={t('adminCommands.dragHandle', 'Drag to move')}
             >
               <GripVertical className="w-4 h-4" />
             </div>
@@ -489,15 +395,11 @@ export function AIChatWidget(): React.JSX.Element | null {
 
             <div className="flex flex-col items-start text-left pointer-events-none">
               <span className="font-bold text-xs sm:text-sm tracking-tight flex items-center gap-1.5 drop-shadow-xs">
-                {t('ai.assistant', 'AI Assistant')}
-                {isAdminOrExpert ? (
-                  <Shield className="w-3.5 h-3.5 text-amber-200 shrink-0" />
-                ) : (
-                  <Sparkles className="w-3.5 h-3.5 text-amber-200 shrink-0" />
-                )}
+                {t('adminCommands.assistant', 'Admin Commands')}
+                <Shield className="w-3.5 h-3.5 text-amber-200 shrink-0" />
               </span>
               <span className="text-[0.68rem] text-amber-100/90 font-medium">
-                {t('ai.tagline', 'Ask me about plant diseases')}
+                {t('adminCommands.tagline', 'Manage disease and symptom records')}
               </span>
             </div>
           </div>
@@ -549,20 +451,12 @@ export function AIChatWidget(): React.JSX.Element | null {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                   <h3 className={`font-bold text-base text-white truncate ${isKhmer ? 'leading-relaxed' : ''}`}>
-                    {t('ai.assistant', 'AI Assistant')}
+                    {t('adminCommands.assistant', 'Admin Commands')}
                   </h3>
-                  {isAdminOrExpert && (
-                    <span className="px-1.5 py-0.2 rounded text-[0.62rem] font-bold bg-amber-400/30 text-amber-100 border border-white/20 shrink-0">
-                      ADMIN
-                    </span>
-                  )}
+                  <span className="px-1.5 py-0.2 rounded text-[0.62rem] font-bold bg-amber-400/30 text-amber-100 border border-white/20 shrink-0">ADMIN</span>
                 </div>
                 <p className={`text-[0.72rem] text-amber-100/90 truncate ${isKhmer ? 'leading-relaxed' : ''}`}>
-                  {isAdminOrExpert
-                    ? isKhmer
-                      ? 'របៀបអ្នកគ្រប់គ្រង - អាចកែប្រែទិន្នន័យ'
-                      : 'Agronomist Admin Command Mode'
-                    : t('ai.tagline', 'Ask me about plant diseases')}
+                  {t('adminCommands.tagline', 'Manage disease and symptom records')}
                 </p>
               </div>
             </div>
@@ -573,8 +467,8 @@ export function AIChatWidget(): React.JSX.Element | null {
                   type="button"
                   onClick={handleReset}
                   className="p-1.5 text-white/80 hover:text-white hover:bg-white/15 rounded-lg transition-colors"
-                  title={t('ai.newConversation', 'New conversation')}
-                  aria-label={t('ai.newConversation', 'New conversation')}
+                  title={t('adminCommands.newConversation', 'New conversation')}
+                  aria-label={t('adminCommands.newConversation', 'New conversation')}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -601,21 +495,17 @@ export function AIChatWidget(): React.JSX.Element | null {
 
                 <div className="space-y-1">
                   <h4 className={`font-bold text-sm text-gray-900 dark:text-white ${isKhmer ? 'leading-relaxed' : ''}`}>
-                    {t('ai.welcome', 'Hello! How can I help you today?')}
+                    {t('adminCommands.welcome', 'Hello! How can I help you today?')}
                   </h4>
                   <p className={`text-xs text-gray-600 dark:text-gray-300 max-w-xs mx-auto leading-relaxed ${isKhmer ? 'leading-relaxed' : ''}`}>
-                    {isAdminOrExpert
-                      ? isKhmer
-                        ? 'អ្នកអាចសួរអំពីជំងឺរុក្ខជាតិ ឬគ្រប់គ្រងទិន្នន័យជំងឺ។'
-                        : 'Ask plant disease questions or manage catalog knowledge base.'
-                      : t('ai.welcomeHint', "Describe your plant symptoms and I'll help you understand what might be wrong.")}
+                    {t('adminCommands.welcomeHint', 'List, search, or propose changes to disease and symptom records.')}
                   </p>
                 </div>
 
                 {/* Quick Suggestion Prompt Chips */}
                 <div className="space-y-1.5 pt-2">
                   <span className="text-[0.68rem] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">
-                    Suggested Questions
+                    Suggested Commands
                   </span>
                   <div className="flex flex-col gap-1.5 text-left">
                     {QUICK_PROMPTS.map((prompt, idx) => (
@@ -662,7 +552,7 @@ export function AIChatWidget(): React.JSX.Element | null {
                     {message.content}
                   </p>
 
-                  {/* AI Admin Proposed Action Confirmation Card */}
+                  {/* Proposed action confirmation card */}
                   {message.proposedAction && (
                     <div className="mt-3 pt-2.5 border-t border-amber-200/50 dark:border-white/10 space-y-2">
                       <div className="flex items-center gap-1.5 text-[0.75rem] font-bold text-amber-700 dark:text-amber-400">
@@ -759,7 +649,7 @@ export function AIChatWidget(): React.JSX.Element | null {
                 <div className="bg-white dark:bg-[#253018] border border-stone-200/80 dark:border-white/10 rounded-2xl px-3.5 py-2.5 flex items-center gap-2 shadow-xs">
                   <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
                   <span className="text-xs text-gray-600 dark:text-gray-300 font-medium">
-                    {isKhmer ? 'កំពុងវិភាគរោគសញ្ញា...' : 'Analyzing plant symptoms...'}
+                    {isKhmer ? 'កំពុងដំណើរការពាក្យបញ្ជា...' : 'Processing command...'}
                   </span>
                 </div>
               </div>
@@ -770,47 +660,7 @@ export function AIChatWidget(): React.JSX.Element | null {
 
           {/* Input Footer */}
           <div className="p-3 bg-white/95 dark:bg-[#1E2615]/95 border-t border-stone-200/80 dark:border-white/10 space-y-2">
-            {/* Image Preview if attached */}
-            {imagePreview && (
-              <div className="relative inline-block">
-                <img
-                  src={imagePreview}
-                  alt="Crop preview"
-                  className="max-h-16 rounded-xl border border-amber-400 shadow-xs"
-                />
-                <button
-                  type="button"
-                  onClick={handleRemoveImage}
-                  className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white rounded-full w-5 h-5 flex items-center justify-center hover:bg-rose-600 transition-colors shadow-xs"
-                  aria-label="Remove image"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-
             <div className="flex items-center gap-1.5">
-              {/* Hidden file input */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleImageSelect}
-                className="hidden"
-              />
-
-              {/* Photo Upload Button */}
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="p-2.5 rounded-xl bg-stone-100 hover:bg-amber-50 dark:bg-[#253018] dark:hover:bg-[#2A3420] text-gray-600 dark:text-gray-300 hover:text-amber-600 dark:hover:text-amber-400 border border-stone-200/80 dark:border-white/10 transition-colors"
-                disabled={isLoading}
-                title="Attach plant photo"
-                aria-label="Attach plant photo"
-              >
-                <ImageIcon className="w-4 h-4" />
-              </button>
-
               {/* Text Input */}
               <input
                 ref={inputRef}
@@ -818,7 +668,7 @@ export function AIChatWidget(): React.JSX.Element | null {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyPress}
-                placeholder={t('ai.inputPlaceholder', 'Describe your plant symptoms...')}
+                placeholder={t('adminCommands.inputPlaceholder', 'Enter an admin command...')}
                 className={`flex-1 px-3.5 py-2 rounded-xl bg-stone-100/90 dark:bg-[#253018]/90 border border-stone-200/80 dark:border-white/10 text-gray-900 dark:text-white placeholder-gray-600 dark:placeholder-gray-300 text-xs sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition-all ${
                   isKhmer ? 'leading-relaxed' : ''
                 }`}
@@ -829,7 +679,7 @@ export function AIChatWidget(): React.JSX.Element | null {
               <button
                 type="button"
                 onClick={() => void handleSend()}
-                disabled={(!input.trim() && !selectedImage) || isLoading}
+                disabled={!input.trim() || isLoading}
                 className="p-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow-xs shadow-amber-600/20 transition-all shrink-0"
                 aria-label={t('common.send', 'Send')}
               >

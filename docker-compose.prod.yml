@@ -66,7 +66,6 @@ services:
       TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-172.28.2.0/24,127.0.0.1/32}
       MEDIA_ROOT: /var/lib/sunflower/media
       MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:-/media}
-      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
       AI_ENABLED: ${AI_ENABLED:-true}
     depends_on:
       db:

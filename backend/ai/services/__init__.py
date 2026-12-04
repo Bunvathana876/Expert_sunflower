@@ -1,1 +1,1 @@
-"""AI services for local Ollama integration."""
+"""Admin command services and confirmed actions."""

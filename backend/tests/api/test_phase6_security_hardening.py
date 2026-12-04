@@ -11,7 +11,6 @@ from __future__ import annotations
 import pytest
 from httpx import AsyncClient
 from pydantic import ValidationError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 
@@ -165,41 +164,12 @@ async def test_hsts_policy_and_preload_omission(
 
 
 @pytest.mark.asyncio
-async def test_ai_vision_route_security_and_disabled_state(
+async def test_removed_image_analysis_route(
     client: AsyncClient,
-    db_session: AsyncSession,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """AI image analysis route requires authentication and honors disable flag."""
-    from sqlalchemy import select
-
-    from ai.config import ai_config
-    from app.core.security import create_access_token
-    from app.models.auth import User
-    from scripts.seed import seed_database
-
-    await seed_database(db_session)
-    admin = (await db_session.execute(select(User).where(User.username == "admin"))).scalar_one()
-
-    # 1. Unauthenticated request -> 401 Unauthorized
-    resp_unauth = await client.post(
-        "/api/v1/ai/analyze-image",
-        json={"image_base64": "dummy", "locale": "en"},
-    )
-    assert resp_unauth.status_code == 401
-
-    # 2. Authenticated user when vision is disabled -> 503 Service Unavailable
-    token, _ = create_access_token(user_id=admin.id, role="admin", permissions=[])
-    monkeypatch.setattr(ai_config, "AI_ENABLED", True)
-    monkeypatch.setattr(ai_config, "AI_VISION_ENABLED", False)
-
-    resp_disabled = await client.post(
-        "/api/v1/ai/analyze-image",
-        headers={"Authorization": f"Bearer {token}"},
-        json={"image_base64": "dummy", "locale": "en"},
-    )
-    assert resp_disabled.status_code == 503
-    assert "Vision AI features are currently disabled" in resp_disabled.json()["detail"]
+    """Removed image recognition is no longer exposed as an API route."""
+    response = await client.post("/api/v1/ai/analyze-image", json={"image_base64": "dummy"})
+    assert response.status_code == 404
 
 
 def test_tightened_trusted_proxy_boundary_and_spoof_rejection() -> None:

@@ -155,8 +155,10 @@ async def test_preview_writes_nothing_to_database(
 async def test_diagnosis_sessions_persistence_roundtrip(
     client: AsyncClient,
     db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """POST /diagnosis/sessions persists session, answers, and results with JSONB evidence."""
+    monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:1")
     user, token = await _create_test_user(db_session, "roundtrip_user", "grower")
 
     s_res = await db_session.execute(select(Symptom).where(Symptom.code == "white_fuzzy_mold"))
