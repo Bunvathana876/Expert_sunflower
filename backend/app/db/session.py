@@ -42,6 +42,8 @@ def prepare_async_database_url_and_args(raw_url: str) -> tuple[str, dict[str, An
     """
     if not raw_url:
         return raw_url, {}
+    if raw_url.startswith("sqlite+"):
+        return raw_url, {}
 
     normalized_raw = raw_url
     if normalized_raw.startswith("postgres://"):
