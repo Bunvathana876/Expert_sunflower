@@ -178,7 +178,7 @@ async def update_user(
 async def list_roles(
     current_user: Annotated[User, Depends(require_permission("rbac:manage"))],
     db: Annotated[AsyncSession, Depends(get_db)],
-):
+) -> dict[str, Any]:
     """List all roles with full permission matrix (admin only)."""
     repo = AdminRepository(db)
     roles = await repo.get_roles()

@@ -128,15 +128,18 @@ class InMemoryRateLimiter:
             self._attempts.clear()
 
 
-def _parse_trusted_networks(entries: list[str]) -> list[ipaddress._BaseNetwork]:
-    networks: list[ipaddress._BaseNetwork] = []
+_Network = ipaddress.IPv4Network | ipaddress.IPv6Network
+
+
+def _parse_trusted_networks(entries: list[str]) -> list[_Network]:
+    networks: list[_Network] = []
     for raw in entries:
         with contextlib.suppress(ValueError):
             networks.append(ipaddress.ip_network(raw, strict=False))
     return networks
 
 
-def _is_trusted_ip(ip_str: str, networks: list[ipaddress._BaseNetwork]) -> bool:
+def _is_trusted_ip(ip_str: str, networks: list[_Network]) -> bool:
     if not networks:
         return False
     try:
