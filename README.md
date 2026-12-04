@@ -151,18 +151,21 @@ cp .env.example .env
 # Generate a random secret, then paste the output after JWT_SECRET= in .env
 openssl rand -hex 32
 
-# 3. Start all services
-docker compose up -d --build
+# 3. Migrate the database, then start the API and frontend
+docker compose up -d --build --wait
 
-# 4. Run migrations and seed data
-docker compose exec api alembic upgrade head
+# 4. Seed data
 docker compose exec api python -m scripts.seed
 docker compose exec api python -m scripts.import_master_20_diseases
 docker compose exec api python -m scripts.create_users
 ```
 
+The one-shot `migrate` service runs Alembic after PostgreSQL is healthy. The API starts only
+after migrations succeed, and the frontend waits for API readiness. If migration fails,
+startup stops; inspect `docker compose logs migrate` and retry after fixing the cause.
+
 > [!TIP]
-> **Makefile Shortcuts**: You can also run `make up`, `make migrate`, and `make seed-all` if `make` is installed.
+> **Makefile Shortcuts**: Use `make up` to start and wait for the stack, `make migrate` to rerun migrations, or `make seed-all` to seed data.
 
 #### Access URLs (Docker)
 - 🌐 **Grower Web App**: [http://localhost:5174](http://localhost:5174)

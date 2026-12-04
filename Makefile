@@ -1,9 +1,9 @@
 .PHONY: up down logs migrate revision seed seed-20 seed-all test test-e2e lint gen-api cleanup-users cleanup-expired cleanup-expired-dry-run backup-db verify-backup prod-config caddy-config
 
-up:            ; docker compose up --build
+up:            ; docker compose up --build --wait
 down:          ; docker compose down
 logs:          ; docker compose logs -f api web
-migrate:       ; docker compose exec api alembic upgrade head
+migrate:       ; docker compose run --rm migrate
 revision:      ; docker compose exec api alembic revision --autogenerate -m "$(m)"
 seed:          ; docker compose exec api python -m scripts.seed
 seed-20:       ; docker compose exec api python -m scripts.import_master_20_diseases
