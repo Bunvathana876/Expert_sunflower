@@ -1,14 +1,13 @@
 """Application settings loaded from environment variables.
 
-Required secrets (no default — startup fails loudly if missing):
-  DATABASE_URL, JWT_SECRET, ADMIN_PASSWORD
+JWT_SECRET is required; startup fails if it is missing or invalid.
 """
 
 from __future__ import annotations
 
 from functools import lru_cache
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,14 +18,15 @@ class Settings(BaseSettings):
         case_sensitive=True,
         # Extra env vars (e.g. POSTGRES_*) are silently ignored.
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     # ---- Database ----
     DATABASE_URL: str  # no default — required
     ALEMBIC_DATABASE_URL: str = ""
 
-    # ---- Auth (JWT_SECRET has no default — startup fails if missing) ----
-    JWT_SECRET: str  # no default — required
+    # ---- Auth ----
+    JWT_SECRET: str = Field(default="", validate_default=True)
     JWT_ALG: str = "HS256"
     ACCESS_TTL_MIN: int = 15
     REFRESH_TTL_DAYS: int = 30
@@ -96,6 +96,8 @@ class Settings(BaseSettings):
     @field_validator("JWT_SECRET")
     @classmethod
     def validate_jwt_secret_length(cls, v: str) -> str:
+        if not v:
+            raise ValueError("JWT_SECRET is required; generate one with: openssl rand -hex 32")
         if len(v.encode("utf-8")) < 32:
             raise ValueError(
                 "JWT_SECRET must be at least 32 bytes (256 bits) for HS256 according to RFC 7518"
@@ -106,7 +108,10 @@ class Settings(BaseSettings):
     def validate_production_secrets(self) -> Settings:
         if self.is_production:
             lower_sec = self.JWT_SECRET.lower()
-            if any(w in lower_sec for w in ("test-secret", "changeme", "placeholder", "default")):
+            if any(
+                w in lower_sec
+                for w in ("test-secret", "changeme", "placeholder", "default", "generate_")
+            ):
                 raise ValueError(
                     "JWT_SECRET contains an insecure development placeholder in production"
                 )

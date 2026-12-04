@@ -16,11 +16,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 
 
+def test_jwt_secret_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("JWT_SECRET", raising=False)
+    with pytest.raises(ValidationError, match="JWT_SECRET is required; generate one with"):
+        Settings(_env_file=None, DATABASE_URL="sqlite://")
+    with pytest.raises(ValidationError, match="JWT_SECRET is required; generate one with"):
+        Settings(_env_file=None, DATABASE_URL="sqlite://", JWT_SECRET="")
+
+
 def test_jwt_secret_length_validation() -> None:
     """Settings must reject JWT secrets under 32 bytes per RFC 7518."""
     # Under 32 bytes
-    with pytest.raises(ValidationError, match="at least 32 bytes"):
+    with pytest.raises(ValidationError, match="at least 32 bytes") as error:
         Settings(JWT_SECRET="short-secret-under-32-chars")
+    assert "short-secret-under-32-chars" not in str(error.value)
 
     # Exactly 32 bytes
     s_32 = Settings(JWT_SECRET="a" * 32)
@@ -38,6 +47,7 @@ def test_production_rejects_placeholder_secrets() -> None:
         "changeme-security-key-with-padding-to-reach-32-bytes-min",
         "placeholder-super-secret-key-padding-to-reach-32-bytes",
         "default-super-secret-key-padding-to-reach-32-bytes-min",
+        "GENERATE_32_BYTE_HEX_SECRET_HERE",
     ]
     for placeholder in placeholders:
         with pytest.raises(ValidationError, match="insecure development placeholder in production"):

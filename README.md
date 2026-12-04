@@ -148,6 +148,8 @@ cd Expert_sunflower-deploy
 
 # 2. Setup environment file
 cp .env.example .env
+# Generate a random secret, then paste the output after JWT_SECRET= in .env
+openssl rand -hex 32
 
 # 3. Start all services
 docker compose up -d --build
@@ -198,6 +200,9 @@ You can connect directly to a managed Supabase PostgreSQL 17 instance without ru
 #### 1. Backend Setup (FastAPI)
 
 ```bash
+# From the project root, create .env and set JWT_SECRET as in Option A above.
+cp .env.example .env
+openssl rand -hex 32  # Paste the output after JWT_SECRET= in .env
 cd backend
 
 # Create and activate virtual environment
@@ -319,13 +324,22 @@ The repository is pre-configured for modern cloud hosting platforms:
 
 ## ⚙️ Environment Variables Reference
 
-Create a `.env` file in the project root:
+Create `.env` from `.env.example` in the project root and fill in `JWT_SECRET` before
+starting the backend. Run `openssl rand -hex 32` to generate a random value and paste
+it after `JWT_SECRET=`. Keep the value stable across restarts, because changing it
+invalidates existing tokens. The backend rejects missing secrets and values shorter
+than 32 UTF-8 bytes.
+
+For staging or production, copy `.env.prod.example` to a separate, ignored
+`.env.staging` or `.env.prod` file. Generate a different JWT secret for each environment,
+replace the other required placeholders, and pass that file explicitly to Docker Compose
+with `--env-file .env.prod -f docker-compose.prod.yml`. Never commit populated environment files.
 
 | Variable | Description | Default / Example |
 |---|---|---|
 | `DATABASE_URL` | Async PostgreSQL connection string | `postgresql+asyncpg://sunflower:sunflower_dev_password@db:5432/sunflower` |
 | `ALEMBIC_DATABASE_URL` | Sync PostgreSQL connection string for Alembic | `postgresql+psycopg://sunflower:sunflower_dev_password@db:5432/sunflower` |
-| `JWT_SECRET` | 32+ character cryptographic key | `openssl rand -hex 32` |
+| `JWT_SECRET` | Required persistent secret of at least 32 bytes | Generate with `openssl rand -hex 32` |
 | `JWT_ALG` | JWT signing algorithm | `HS256` |
 | `ACCESS_TTL_MIN` | Access token lifespan (minutes) | `15` |
 | `REFRESH_TTL_DAYS` | Refresh token lifespan (days) | `30` |
