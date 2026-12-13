@@ -79,7 +79,7 @@ export function DiagnosticReportModal({
         title: t("report.share_title"),
         text: t("report.share_text", {
           disease: topResult?.disease.name ?? "Diagnosis",
-          confidence: Math.round((topResult?.confidence ?? 0) * 100),
+          confidence: Math.round((topResult?.score ?? 0) * 100),
         }),
         pdfBlob: blob,
         fileName,
@@ -241,7 +241,7 @@ export function DiagnosticReportModal({
                         {t("report.confidence_rating")}
                       </div>
                       <div className="text-lg font-black font-mono leading-tight">
-                        {Math.round(topResult.confidence * 100)}%
+                        {Math.round(topResult.score * 100)}%
                       </div>
                     </div>
                   </div>
@@ -273,7 +273,7 @@ export function DiagnosticReportModal({
                         {alt.disease.name}
                       </span>
                       <span className="font-mono font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded text-[0.7rem] shrink-0">
-                        {Math.round(alt.confidence * 100)}%
+                        {Math.round(alt.score * 100)}%
                       </span>
                     </div>
                   ))}

@@ -145,7 +145,7 @@ export function ResultPage(): React.JSX.Element {
           {topResult && (
             <Link
               className="sf-btn sf-btn--secondary sf-btn--sm"
-              to={`/journal?observation=${encodeURIComponent(t("journal.result_note", { disease: topResult.disease.name, confidence: Math.round(topResult.confidence * 100) }))}`}
+              to={`/journal?observation=${encodeURIComponent(t("journal.result_note", { disease: topResult.disease.name, confidence: Math.round(topResult.score * 100) }))}`}
             >
               <NotebookPen size={15} />
               {t("journal.add_result")}
@@ -228,11 +228,11 @@ export function ResultPage(): React.JSX.Element {
 
           <div className="sf-glass-card p-3.5 space-y-1 border-amber-500/30 min-w-0">
             <div className="text-[0.7rem] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 truncate">
-              {t("result.stat_confidence")}
+              {t("result.match_score")}
             </div>
             <div className="text-xl font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1">
               <PercentageVisualization
-                value={topResult.confidence}
+                value={topResult.score}
                 variant="number"
                 className="font-mono text-xl"
               />
@@ -250,13 +250,19 @@ export function ResultPage(): React.JSX.Element {
         />
         <div className="space-y-0.5 min-w-0 flex-1">
           <div className="text-xs font-bold text-amber-900 dark:text-amber-200 break-words">
-            Agricultural Decision-Support Disclaimer
+            {t("result.disclaimer_title")}
           </div>
           <p className="text-xs text-amber-800/90 dark:text-amber-300/90 leading-relaxed break-words">
             {t("result.medical_disclaimer")}
           </p>
         </div>
       </div>
+
+      {isMatched && (
+        <p className="text-xs text-slate-600 dark:text-slate-300">
+          {t("result.match_score_explanation")}
+        </p>
+      )}
 
       {/* Ranked Candidate Cards */}
       {isMatched ? (
@@ -296,9 +302,9 @@ export function ResultPage(): React.JSX.Element {
                           </span>
                         )}
                         <span className="text-xs text-slate-400">
-                          {result.confidence >= 0.7
+                          {result.score >= 0.7
                             ? t("result.confidence_high")
-                            : result.confidence >= 0.4
+                            : result.score >= 0.4
                               ? t("result.confidence_mid")
                               : t("result.confidence_low")}
                         </span>
@@ -313,7 +319,7 @@ export function ResultPage(): React.JSX.Element {
                   {/* Circular Percentage Visualization Gauge */}
                   <div className="flex items-center gap-4 self-end sm:self-center shrink-0">
                     <PercentageVisualization
-                      value={result.confidence}
+                      value={result.score}
                       size={isTop ? 88 : 74}
                       strokeWidth={isTop ? 8 : 7}
                       sublabel={t("result.match_score")}
@@ -345,9 +351,6 @@ export function ResultPage(): React.JSX.Element {
                               className="inline-flex items-center gap-1 px-2 py-0.5 text-[0.7rem] font-medium rounded-md bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/60 text-slate-800 dark:text-slate-200"
                             >
                               <span>{ev.symptom}</span>
-                              <span className="text-amber-700 dark:text-amber-400 font-mono text-[0.65rem]">
-                                +{Math.round(ev.weight * 100)}%
-                              </span>
                             </span>
                           ))
                         ) : (
@@ -373,9 +376,6 @@ export function ResultPage(): React.JSX.Element {
                               className="inline-flex items-center gap-1 px-2 py-0.5 text-[0.7rem] font-medium rounded-md bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 text-slate-800 dark:text-slate-200"
                             >
                               <span>{ev.symptom}</span>
-                              <span className="text-rose-700 dark:text-rose-400 font-mono text-[0.65rem]">
-                                -{Math.round(ev.weight * 100)}%
-                              </span>
                             </span>
                           ))
                         ) : (

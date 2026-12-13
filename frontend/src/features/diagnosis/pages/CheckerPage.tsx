@@ -89,6 +89,19 @@ export function CheckerPage(): React.JSX.Element {
     return map;
   }, [groupedSymptoms]);
 
+  const suggestedSymptoms = useMemo(() => {
+    const byCode = new Map<string, { label: string; categoryId: number }>();
+    for (const group of groupedSymptoms ?? []) {
+      for (const symptom of group.symptoms) {
+        byCode.set(symptom.code, {
+          label: symptom.label,
+          categoryId: group.category.id,
+        });
+      }
+    }
+    return byCode;
+  }, [groupedSymptoms]);
+
   const symptomToCategoryMap = useMemo(() => {
     const map = new Map<number, string>();
     if (!groupedSymptoms) return map;
@@ -581,20 +594,32 @@ export function CheckerPage(): React.JSX.Element {
                 <HelpCircle size={15} />
                 <span>{t("checker.next_best_title")}</span>
               </div>
+              <p className="text-xs text-stone-600 dark:text-stone-300">
+                {t("checker.next_best_hint")}
+              </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {previewData.next_best_questions.slice(0, 4).map((q) => (
-                  <div
-                    key={q.symptom}
-                    className="p-2.5 rounded-xl bg-white/90 dark:bg-[#192720] border border-[#E4AD45]/20 flex justify-between items-center text-xs gap-2 min-w-0"
-                  >
-                    <span className="font-medium text-stone-800 dark:text-stone-200 truncate min-w-0 flex-1">
-                      {q.symptom}
-                    </span>
-                    <span className="text-[0.68rem] font-bold text-[#8A6318] dark:text-[#E4AD45] shrink-0 bg-[#E4AD45]/15 px-2 py-0.5 rounded-full">
-                      +{Math.round(q.information_gain * 100)}%
-                    </span>
-                  </div>
-                ))}
+                {previewData.next_best_questions.slice(0, 4).map((q) => {
+                  const symptom = suggestedSymptoms.get(q.symptom);
+                  return (
+                    <button
+                      key={q.symptom}
+                      type="button"
+                      disabled={!symptom}
+                      onClick={() => {
+                        if (symptom) {
+                          setSearchQuery("");
+                          dispatch({ type: "SELECT_CATEGORY", categoryId: symptom.categoryId });
+                        }
+                      }}
+                      className="p-2.5 rounded-xl bg-white/90 dark:bg-[#192720] border border-[#E4AD45]/20 flex justify-between items-center text-xs gap-2 min-w-0 text-left enabled:cursor-pointer enabled:hover:border-[#E4AD45]"
+                    >
+                      <span className="font-medium text-stone-800 dark:text-stone-200 truncate min-w-0 flex-1">
+                        {symptom?.label ?? q.symptom}
+                      </span>
+                      {symptom && <ArrowRight size={14} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}

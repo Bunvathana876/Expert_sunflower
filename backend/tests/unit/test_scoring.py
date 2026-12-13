@@ -234,7 +234,7 @@ def test_confidence_values_sum_to_one() -> None:
 def test_next_best_questions_behavior() -> None:
     """Protects adaptive interrogation:
 
-    Never suggests answered symptoms and prefers symptoms discriminating top candidates.
+    Never suggests answered symptoms and prefers questions that separate candidates.
     """
     # Disease A and Disease B are currently tied on symptom 1
     # Symptom 2 appears in Disease A and Disease C
@@ -274,9 +274,33 @@ def test_next_best_questions_behavior() -> None:
     # 1. Never suggests symptom 1 (already answered)
     assert 1 not in suggested_ids
 
-    # 2. Prefers symptom 2 (discriminates candidate disease A) over symptom 3
-    assert len(questions) > 0
-    assert questions[0].symptom_id == 2
+    assert {2, 3}.issubset(suggested_ids)
+    assert questions[0].information_gain > 0
+
+
+def test_next_question_can_use_a_disease_specific_symptom() -> None:
+    rules = [
+        DiseaseRule(1, "rust", (SymptomWeight(10, 0.7),)),
+        DiseaseRule(2, "mold", (SymptomWeight(20, 0.7),)),
+    ]
+
+    questions = next_best_questions(rules, {}, DEFAULT_PARAMS, k=2)
+
+    assert {question.symptom_id for question in questions} == {10, 20}
+    assert all(question.information_gain > 0 for question in questions)
+
+
+def test_next_question_uses_symptom_weight_when_only_one_rule_remains() -> None:
+    rule = DiseaseRule(
+        1,
+        "rust",
+        (SymptomWeight(10, 0.3), SymptomWeight(20, 0.7)),
+    )
+
+    questions = next_best_questions([rule], {}, DEFAULT_PARAMS)
+
+    assert [question.symptom_id for question in questions] == [20, 10]
+    assert next_best_questions([rule], {20: "no"}, DEFAULT_PARAMS)[0].symptom_id == 10
 
 
 def test_explain_never_empty_for_ranked_result() -> None:

@@ -182,6 +182,25 @@ describe("CheckerPage UX and Interaction", () => {
     expect(reloadedLeafSymptom).toHaveAttribute("aria-checked", "true");
   });
 
+  it("shows a suggested symptom label and opens its category", async () => {
+    vi.spyOn(DiagnosisApi, "previewDiagnosis").mockResolvedValue({
+      results: [],
+      next_best_questions: [{ symptom: "stem_canker", information_gain: 0.24 }],
+    } as unknown as Awaited<ReturnType<typeof DiagnosisApi.previewDiagnosis>>);
+
+    render(
+      <MemoryRouter>
+        <CheckerPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /Brown leaf spots/i }));
+    const suggestion = await screen.findByRole("button", { name: /Stem canker lesion/i });
+    expect(screen.queryByText("+24%")).not.toBeInTheDocument();
+    fireEvent.click(suggestion);
+    expect(screen.getByRole("checkbox", { name: /Stem canker lesion/i })).toBeInTheDocument();
+  });
+
   // 6. Search results and empty states
   it("filters symptoms by search query and shows empty state when nothing matches", () => {
     render(

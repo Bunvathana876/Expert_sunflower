@@ -26,7 +26,7 @@ describe("translations", () => {
   it("interpolates report text and falls back for missing keys", async () => {
     await i18n.changeLanguage("km");
     expect(i18n.t("report.share_text", { disease: "Rust", confidence: 85 })).toContain(
-      "Rust (ទំនុកចិត្ត 85%)",
+      "Rust (ភស្តុតាងត្រូវគ្នា 85%)",
     );
     expect(i18n.t("missing.key", { defaultValue: "Fallback" })).toBe("Fallback");
   });

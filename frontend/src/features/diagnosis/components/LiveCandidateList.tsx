@@ -10,7 +10,7 @@ interface LiveCandidateListProps {
 }
 
 /**
- * Live-updating ranked candidate list with botanical styling and confidence indicators.
+ * Live-updating ranked candidate list with botanical styling and evidence match indicators.
  * Clearly separates preliminary matches from final expert diagnosis results.
  * Uses aria-live="polite" so screen readers announce updates.
  */
@@ -70,7 +70,7 @@ export function LiveCandidateList({
               #{String(result.rank)}
             </span>
           </div>
-          <ConfidenceBar value={result.confidence} size="sm" />
+          <ConfidenceBar value={result.score} size="sm" label={t("result.match_score")} />
         </div>
       ))}
     </div>
