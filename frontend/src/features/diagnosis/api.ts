@@ -34,10 +34,11 @@ export async function previewDiagnosis(
 export async function submitDiagnosis(
   answers: Record<number, Answer>,
   locale: string,
+  clientRequestId?: string,
 ): Promise<DiagnosisResponse> {
   return apiFetch<DiagnosisResponse>("/diagnosis/sessions", {
     method: "POST",
-    body: JSON.stringify({ answers, locale }),
+    body: JSON.stringify({ answers, locale, client_request_id: clientRequestId }),
   });
 }
 

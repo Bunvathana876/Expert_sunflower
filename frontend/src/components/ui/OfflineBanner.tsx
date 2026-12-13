@@ -5,7 +5,7 @@ import { useOfflineSync } from "@/hooks/useOfflineSync";
 
 export function OfflineBanner(): React.JSX.Element | null {
   const { t } = useTranslation();
-  const { isOnline, pendingCount, isSyncing, syncPendingData, lastSyncError } =
+  const { isOnline, canSync, pendingCount, isSyncing, syncPendingData, lastSyncError } =
     useOfflineSync();
 
   // If online with no items waiting, hide the banner
@@ -42,6 +42,8 @@ export function OfflineBanner(): React.JSX.Element | null {
               ? t("offline.banner_offline_mode")
               : lastSyncError
               ? t("offline.sync_error", { error: lastSyncError })
+              : pendingCount > 0 && !canSync
+              ? t("offline.sign_in_to_sync")
               : t("offline.online_ready")}
           </span>
 
@@ -55,7 +57,7 @@ export function OfflineBanner(): React.JSX.Element | null {
           )}
         </div>
 
-        {isOnline && pendingCount > 0 && (
+        {isOnline && pendingCount > 0 && canSync && (
           <button
             type="button"
             onClick={() => void syncPendingData()}

@@ -25,6 +25,7 @@ class DiagnosisRequest(BaseModel):
 
     locale: str = "en"
     answers: dict[int, AnswerType] = Field(default_factory=dict)
+    client_request_id: str | None = Field(default=None, min_length=1, max_length=100)
 
     @model_validator(mode="before")
     @classmethod

@@ -20,6 +20,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { enqueueOfflineDiagnosis } from "@/lib/offlineQueue";
+import { useAuth } from "@/features/auth/context";
 import { useSymptomsGrouped, useSubmitDiagnosis } from "../hooks";
 import { previewDiagnosis } from "../api";
 import { checkerReducer, initialCheckerState, countDefiniteAnswers } from "../reducer";
@@ -34,6 +35,7 @@ import type { Answer, DiagnosisResponse, SymptomItem } from "@/types/api";
 
 export function CheckerPage(): React.JSX.Element {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestedCategory = searchParams.get("category");
@@ -242,6 +244,7 @@ export function CheckerPage(): React.JSX.Element {
         await enqueueOfflineDiagnosis({
           answers: state.answers,
           locale: i18n.language,
+          ...(user ? { ownerId: user.id } : {}),
         });
         setOfflineSaved(true);
       } finally {
@@ -271,6 +274,7 @@ export function CheckerPage(): React.JSX.Element {
         await enqueueOfflineDiagnosis({
           answers: state.answers,
           locale: i18n.language,
+          ...(user ? { ownerId: user.id } : {}),
         });
         setOfflineSaved(true);
       }

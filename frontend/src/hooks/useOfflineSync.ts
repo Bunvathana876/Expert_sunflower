@@ -1,8 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/features/auth/context";
 import {
   getPendingDiagnoses,
   getPendingCount,
+  OFFLINE_QUEUE_CHANGED,
   removeSyncedDiagnosis,
   updateDiagnosisStatus,
   type PendingDiagnosisItem,
@@ -11,6 +13,7 @@ import { submitDiagnosis } from "@/features/diagnosis/api";
 
 export interface OfflineSyncState {
   isOnline: boolean;
+  canSync: boolean;
   pendingCount: number;
   isSyncing: boolean;
   lastSyncError: string | null;
@@ -19,42 +22,48 @@ export interface OfflineSyncState {
 
 export function useOfflineSync(): OfflineSyncState {
   const queryClient = useQueryClient();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== "undefined" ? navigator.onLine : true,
   );
   const [pendingCount, setPendingCount] = useState<number>(0);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [lastSyncError, setLastSyncError] = useState<string | null>(null);
+  const syncingRef = useRef(false);
 
   const refreshCount = useCallback(async () => {
     try {
-      const count = await getPendingCount();
+      const count = await getPendingCount(user?.id);
       setPendingCount(count);
     } catch {
       // Ignore initial IndexedDB error
     }
-  }, []);
+  }, [user?.id]);
 
   const syncPendingData = useCallback(async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
-    if (isSyncing) return;
+    if (isLoading || !isAuthenticated) return;
+    if (syncingRef.current) return;
 
+    syncingRef.current = true;
     setIsSyncing(true);
     setLastSyncError(null);
 
     try {
       const pendingItems: PendingDiagnosisItem[] = await getPendingDiagnoses();
       if (pendingItems.length === 0) {
-        setIsSyncing(false);
         return;
       }
 
       for (const item of pendingItems) {
+        if (item.ownerId !== undefined && item.ownerId !== user?.id) {
+          continue;
+        }
         try {
           await updateDiagnosisStatus(item.id, "syncing");
 
           // Send to FastAPI backend
-          await submitDiagnosis(item.answers, item.locale);
+          await submitDiagnosis(item.answers, item.locale, item.id);
 
           // Remove on successful sync
           await removeSyncedDiagnosis(item.id);
@@ -71,13 +80,15 @@ export function useOfflineSync(): OfflineSyncState {
     } catch (err: unknown) {
       setLastSyncError(err instanceof Error ? err.message : "General sync error");
     } finally {
+      syncingRef.current = false;
       setIsSyncing(false);
       await refreshCount();
     }
-  }, [isSyncing, queryClient, refreshCount]);
+  }, [isAuthenticated, isLoading, queryClient, refreshCount, user?.id]);
 
   useEffect(() => {
     void refreshCount();
+    void syncPendingData();
 
     const handleOnline = () => {
       setIsOnline(true);
@@ -91,19 +102,21 @@ export function useOfflineSync(): OfflineSyncState {
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
+    window.addEventListener(OFFLINE_QUEUE_CHANGED, refreshCount);
 
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
+      window.removeEventListener(OFFLINE_QUEUE_CHANGED, refreshCount);
     };
   }, [syncPendingData, refreshCount]);
 
   return {
     isOnline,
+    canSync: !isLoading && isAuthenticated,
     pendingCount,
     isSyncing,
     lastSyncError,
     syncPendingData,
   };
 }
-

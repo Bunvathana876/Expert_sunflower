@@ -572,6 +572,7 @@
   "offline": {
     "banner_offline_mode": "Offline Mode: Working in the field without internet.",
     "sync_error": "Sync failed: {{error}}",
+    "sign_in_to_sync": "Sign in to sync saved diagnoses.",
     "online_ready": "Connected to internet.",
     "pending_reports": "reports pending sync",
     "pending_report_single": "report pending sync",

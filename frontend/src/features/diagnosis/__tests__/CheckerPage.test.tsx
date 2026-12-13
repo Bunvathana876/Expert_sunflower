@@ -14,6 +14,7 @@ vi.mock("react-router", async () => {
     useNavigate: () => mockNavigate,
   };
 });
+vi.mock("@/features/auth/context", () => ({ useAuth: () => ({ user: null }) }));
 
 const mockGroupedSymptoms = [
   {
