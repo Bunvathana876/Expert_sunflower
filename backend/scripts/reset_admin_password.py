@@ -1,4 +1,4 @@
-"""Explicitly reset the admin user to admin@example.com with the password from settings or command line argument."""
+"""Reset the configured admin user's password from ADMIN_PASSWORD."""
 from __future__ import annotations
 
 import asyncio
@@ -16,7 +16,9 @@ async def reset_admin(session: AsyncSession) -> None:
     settings = get_settings()
     email = settings.ADMIN_EMAIL or "admin@example.com"
     username = settings.ADMIN_USERNAME or "admin"
-    password = settings.ADMIN_PASSWORD or "leetaka!1234568"
+    password = settings.ADMIN_PASSWORD
+    if not password:
+        raise RuntimeError("ADMIN_PASSWORD environment variable is empty. Refusing to reset admin.")
 
     print(f"🔧 Resetting admin user: {email} / {username}")
 
@@ -73,7 +75,7 @@ async def reset_admin(session: AsyncSession) -> None:
     print("🎉 Admin user credentials:")
     print(f"   Email:    {email}")
     print(f"   Username: {username}")
-    print(f"   Password: {password}")
+    print("   Password: set from ADMIN_PASSWORD")
     print("   Role:     admin (with all permissions)")
     print("=" * 50)
 

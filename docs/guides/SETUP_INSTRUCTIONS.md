@@ -1,6 +1,6 @@
 # Developer setup
 
-Follow the [README quick start](../../README.md#-quick-start) for Docker Compose or native development. Configure a persistent `JWT_SECRET` and database URL as described there, then run Alembic migrations and seed the knowledge base. The Docker Compose startup sequence runs migrations before the API.
+Follow the [README quick start](../../README.md#-quick-start) for Docker Compose or native development. Configure a persistent `JWT_SECRET`, an `ADMIN_PASSWORD` for seeding, and the database URL as described there. The Docker Compose startup sequence runs migrations before the API.
 
 Diagnosis uses selected symptoms, the knowledge base, and the rule engine. No local model, AI service, or special hardware is required. Catalog images can be uploaded; they are not analyzed automatically.
 

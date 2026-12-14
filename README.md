@@ -143,7 +143,7 @@ cd Expert_sunflower-deploy
 
 # 2. Setup environment file
 cp .env.example .env
-# Generate a random secret, then paste the output after JWT_SECRET= in .env
+# Generate random values, then set JWT_SECRET and ADMIN_PASSWORD in .env
 openssl rand -hex 32
 
 # 3. Migrate the database, then start the API and frontend
@@ -198,9 +198,9 @@ You can connect directly to a managed Supabase PostgreSQL 17 instance without ru
 #### 1. Backend Setup (FastAPI)
 
 ```bash
-# From the project root, create .env and set JWT_SECRET as in Option A above.
+# From the project root, create .env and set JWT_SECRET and ADMIN_PASSWORD as above.
 cp .env.example .env
-openssl rand -hex 32  # Paste the output after JWT_SECRET= in .env
+openssl rand -hex 32  # Generate a value for each variable in .env
 cd backend
 
 # Create and activate virtual environment
@@ -268,11 +268,11 @@ python -m scripts.create_users
 
 ## 🔑 Default Seed Accounts
 
-After running the seed scripts, the following default accounts are available:
+After setting `ADMIN_PASSWORD` in `.env` and running the seed scripts, these accounts are available:
 
 | Role | Username / Identifier | Email | Password | Access Capabilities |
 |---|---|---|---|---|
-| **Administrator** | `admin` | `admin@example.com` | `leetaka!1234568` *(or `.env` value)* | Full system access, RBAC management, analytics, audit log |
+| **Administrator** | `admin` | `admin@example.com` | Value of `ADMIN_PASSWORD` in `.env` | Full system access, RBAC management, analytics, audit log |
 | **Agronomist** | `expert` | `expert@example.com` | `expert123` | Knowledge base editing, symptom weight calibration, feedback queue |
 | **Grower** | `grower` | `grower@example.com` | `grower123` | Plant health diagnosis, field journal, PDF reports, personal history |
 
@@ -346,7 +346,7 @@ with `--env-file .env.prod -f docker-compose.prod.yml`. Never commit populated e
 | `CORS_ORIGINS` | Allowed CORS origins (comma-separated) | `http://localhost:5174,http://localhost:5173` |
 | `ADMIN_EMAIL` | Initial admin account email | `admin@example.com` |
 | `ADMIN_USERNAME` | Initial admin account username | `admin` |
-| `ADMIN_PASSWORD` | Initial admin account password | `leetaka!1234568` |
+| `ADMIN_PASSWORD` | Required when seeding or resetting the admin account | Set a strong value in `.env` |
 | `MEDIA_BACKEND` | Storage backend for crop photos (`local` / `s3`) | `local` |
 | `VITE_API_BASE_URL` | Frontend API client base URL | `http://localhost:8000/api/v1` |
 
