@@ -576,8 +576,11 @@
     "online_ready": "Connected to internet.",
     "pending_reports": "reports pending sync",
     "pending_report_single": "report pending sync",
+    "unowned_pending": "Saved diagnoses without an account need your review.",
+    "claim_button": "Claim saved diagnoses",
+    "claim_confirm": "Only continue if these diagnoses belong to you. Assign them to this account and sync now?",
     "saved_offline_title": "Saved Offline",
-    "saved_offline_desc": "Your diagnosis report has been saved locally on this device. It will automatically synchronize with the server once your internet connection is restored."
+    "saved_offline_desc": "Your diagnosis report is saved on this device. Reports saved while signed in sync when the connection returns. Reports saved without an account need your confirmation before syncing."
   },
   "report": {
     "btn_download_pdf": "Download PDF Report",

@@ -5,8 +5,23 @@ import { useOfflineSync } from "@/hooks/useOfflineSync";
 
 export function OfflineBanner(): React.JSX.Element | null {
   const { t } = useTranslation();
-  const { isOnline, canSync, pendingCount, isSyncing, syncPendingData, lastSyncError } =
-    useOfflineSync();
+  const {
+    isOnline,
+    canSync,
+    pendingCount,
+    unownedCount,
+    isSyncing,
+    syncPendingData,
+    claimUnowned,
+    lastSyncError,
+  } = useOfflineSync();
+  const ownedCount = pendingCount - unownedCount;
+
+  const handleClaim = () => {
+    if (window.confirm(t("offline.claim_confirm"))) {
+      void claimUnowned();
+    }
+  };
 
   // If online with no items waiting, hide the banner
   if (isOnline && pendingCount === 0 && !isSyncing && !lastSyncError) {
@@ -24,8 +39,8 @@ export function OfflineBanner(): React.JSX.Element | null {
           !isOnline
             ? "bg-amber-500/15 dark:bg-[#342A15]/90 border-amber-500/40 text-amber-900 dark:text-amber-200"
             : lastSyncError
-            ? "bg-rose-500/15 dark:bg-[#341818]/90 border-rose-500/40 text-rose-900 dark:text-rose-200"
-            : "bg-emerald-500/15 dark:bg-[#18301E]/90 border-emerald-500/40 text-emerald-900 dark:text-emerald-200"
+              ? "bg-rose-500/15 dark:bg-[#341818]/90 border-rose-500/40 text-rose-900 dark:text-rose-200"
+              : "bg-emerald-500/15 dark:bg-[#18301E]/90 border-emerald-500/40 text-emerald-900 dark:text-emerald-200"
         }`}
       >
         <div className="flex items-center gap-2.5">
@@ -41,23 +56,36 @@ export function OfflineBanner(): React.JSX.Element | null {
             {!isOnline
               ? t("offline.banner_offline_mode")
               : lastSyncError
-              ? t("offline.sync_error", { error: lastSyncError })
-              : pendingCount > 0 && !canSync
-              ? t("offline.sign_in_to_sync")
-              : t("offline.online_ready")}
+                ? t("offline.sync_error", { error: lastSyncError })
+                : pendingCount > 0 && !canSync
+                  ? t("offline.sign_in_to_sync")
+                  : unownedCount > 0 && ownedCount === 0
+                    ? t("offline.unowned_pending")
+                    : t("offline.online_ready")}
           </span>
 
-          {pendingCount > 0 && (
+          {ownedCount > 0 && (
             <span className="px-2 py-0.5 rounded-full bg-amber-500/20 dark:bg-amber-400/20 text-amber-950 dark:text-amber-300 font-bold text-xs border border-amber-500/30">
-              {pendingCount}{" "}
-              {pendingCount === 1
-                ? t("offline.pending_report_single")
-                : t("offline.pending_reports")}
+              {ownedCount}{" "}
+              {ownedCount === 1 ? t("offline.pending_report_single") : t("offline.pending_reports")}
             </span>
+          )}
+          {unownedCount > 0 && ownedCount > 0 && canSync && (
+            <span>{t("offline.unowned_pending")}</span>
           )}
         </div>
 
-        {isOnline && pendingCount > 0 && canSync && (
+        {isOnline && unownedCount > 0 && canSync && (
+          <button
+            type="button"
+            onClick={handleClaim}
+            disabled={isSyncing}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition-all disabled:opacity-50 cursor-pointer"
+          >
+            {t("offline.claim_button")}
+          </button>
+        )}
+        {isOnline && ownedCount > 0 && canSync && (
           <button
             type="button"
             onClick={() => void syncPendingData()}
@@ -65,13 +93,10 @@ export function OfflineBanner(): React.JSX.Element | null {
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition-all disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
-            <span>
-              {isSyncing ? t("common.saving") : t("common.retry")}
-            </span>
+            <span>{isSyncing ? t("common.saving") : t("common.retry")}</span>
           </button>
         )}
       </div>
     </div>
   );
 }
-

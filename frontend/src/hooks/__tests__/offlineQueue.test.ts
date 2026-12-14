@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { openDB } from "idb";
-import { getPendingCount, getPendingDiagnoses, updateDiagnosisStatus } from "@/lib/offlineQueue";
+import {
+  claimUnownedDiagnoses,
+  getPendingCount,
+  getPendingDiagnoses,
+  getUnownedCount,
+  updateDiagnosisStatus,
+} from "@/lib/offlineQueue";
 
 vi.mock("idb", () => ({ openDB: vi.fn() }));
 
@@ -28,11 +34,22 @@ describe("offline diagnosis queue", () => {
     expect(await getPendingDiagnoses()).toEqual(items);
     expect(await getPendingCount()).toBe(3);
     expect(await getPendingCount(5)).toBe(2);
+    expect(await getUnownedCount()).toBe(1);
     expect(database.getAllFromIndex).toHaveBeenCalledWith("pending_diagnoses", "by-created");
     expect(database.count).toHaveBeenCalledWith("pending_diagnoses");
 
     await updateDiagnosisStatus("two", "syncing");
     expect(failedItem).toMatchObject({ status: "syncing", retryCount: 2 });
     expect(failedItem).not.toHaveProperty("errorMessage");
+
+    await claimUnownedDiagnoses(5);
+    expect(database.put).toHaveBeenCalledWith(
+      "pending_diagnoses",
+      expect.objectContaining({ id: "one", ownerId: 5 }),
+    );
+    expect(database.put).not.toHaveBeenCalledWith(
+      "pending_diagnoses",
+      expect.objectContaining({ id: "three", ownerId: 5 }),
+    );
   });
 });

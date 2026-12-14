@@ -91,6 +91,24 @@ export async function getPendingCount(ownerId?: number): Promise<number> {
   return items.filter((item) => item.ownerId === undefined || item.ownerId === ownerId).length;
 }
 
+/** Count records saved before account ownership was recorded. */
+export async function getUnownedCount(): Promise<number> {
+  const items = await getPendingDiagnoses();
+  return items.filter((item) => item.ownerId === undefined).length;
+}
+
+/** Assign older unowned records only after the user chooses the current account. */
+export async function claimUnownedDiagnoses(ownerId: number): Promise<void> {
+  const db = await getDB();
+  const items = await getPendingDiagnoses();
+  for (const item of items) {
+    if (item.ownerId === undefined) {
+      await db.put("pending_diagnoses", { ...item, ownerId });
+    }
+  }
+  notifyQueueChanged();
+}
+
 /** Mark an item status (e.g. syncing or failed) */
 export async function updateDiagnosisStatus(
   id: string,

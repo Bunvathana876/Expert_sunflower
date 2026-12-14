@@ -47,7 +47,7 @@ An intelligent, bilingual (**English & Khmer ភាសាខ្មែរ**) agri
 - 🌿 **Sunflower Studio UI Theme**: Clean, responsive aesthetic featuring forest-green and sunflower-gold palettes, mobile-optimized navigation, and direct plant-part diagnosis shortcuts.
 - 🔍 **Interactive Diagnostic Wizard (`/checker`)**: Multi-step symptom selector organized by plant anatomy (leaves, stems, flower heads, roots, and whole plant) with instant candidate disease scoring.
 - 📓 **Field Journal (`/journal`)**: Log field observations with severity ratings, follow-up scheduling, search/filter controls, and CSV data export.
-- 📶 **Offline-First Progressive Web App (PWA)**: Complete offline support powered by Service Workers and an IndexedDB queue with automated sync when network connectivity is restored.
+- 📶 **Offline-First Progressive Web App (PWA)**: Service Workers and an IndexedDB queue sync account-owned diagnoses when connectivity returns. Diagnoses saved without an account require confirmation before syncing.
 - 📄 **Downloadable & Shareable PDF Diagnostic Report (`/result`)**: Export clean branded diagnostic scorecards as high-resolution PDFs (`jspdf` + `html2canvas`) or share directly via the native Web Share API.
 - 🔬 **Side-by-Side Disease Comparison Tool (`/diseases/compare`)**: Compare 2–3 diseases simultaneously to distinguish lookalike symptoms (e.g. Downy Mildew vs Powdery Mildew) and verify chemical/fungicide compatibility.
 - 🧭 **Rule-Based Diagnosis**: Symptom selection produces scored disease candidates with matched and missing evidence, descriptions, treatment, and prevention from the knowledge base. Catalog photos can be uploaded, but are not automatically analyzed.
