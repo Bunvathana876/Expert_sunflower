@@ -155,8 +155,10 @@ async def test_preview_writes_nothing_to_database(
 async def test_diagnosis_sessions_persistence_roundtrip(
     client: AsyncClient,
     db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """POST /diagnosis/sessions persists session, answers, and results with JSONB evidence."""
+    monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:1")
     user, token = await _create_test_user(db_session, "roundtrip_user", "grower")
 
     s_res = await db_session.execute(select(Symptom).where(Symptom.code == "white_fuzzy_mold"))
@@ -220,6 +222,64 @@ async def test_diagnosis_sessions_persistence_roundtrip(
     assert detail["outcome"] == "matched"
     assert len(detail["selected_symptoms"]) == 2
     assert len(detail["results"]) >= 1
+
+
+@pytest.mark.asyncio
+async def test_retrying_offline_session_does_not_create_a_duplicate(
+    client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    user, token = await _create_test_user(db_session, "offline_retry_user", "grower")
+    other, other_token = await _create_test_user(db_session, "offline_retry_other", "grower")
+    symptom = (
+        await db_session.execute(select(Symptom).where(Symptom.code == "white_fuzzy_mold"))
+    ).scalar_one()
+    request_id = "offline-record-123"
+    payload = {
+        "locale": "en",
+        "answers": {str(symptom.id): "yes"},
+        "client_request_id": request_id,
+    }
+
+    first = await client.post(
+        "/api/v1/diagnosis/sessions",
+        json=payload,
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    retry = await client.post(
+        "/api/v1/diagnosis/sessions",
+        json=payload,
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert first.status_code == retry.status_code == 200
+    assert retry.json()["session_id"] == first.json()["session_id"]
+    assert retry.json()["results"] == first.json()["results"]
+    sessions_result = await db_session.execute(
+        select(DiagnosisSession).where(DiagnosisSession.user_id == user.id)
+    )
+    sessions = sessions_result.scalars().all()
+    assert len(sessions) == 1
+
+    changed = await client.post(
+        "/api/v1/diagnosis/sessions",
+        json={**payload, "answers": {str(symptom.id): "no"}},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert changed.status_code == 409
+
+    other_response = await client.post(
+        "/api/v1/diagnosis/sessions",
+        json=payload,
+        headers={"Authorization": f"Bearer {other_token}"},
+    )
+    assert other_response.status_code == 200
+    assert other_response.json()["session_id"] != first.json()["session_id"]
+    other_sessions_result = await db_session.execute(
+        select(DiagnosisSession).where(DiagnosisSession.user_id == other.id)
+    )
+    other_sessions = other_sessions_result.scalars().all()
+    assert len(other_sessions) == 1
 
 
 @pytest.mark.asyncio

@@ -35,7 +35,7 @@ from typing import Protocol
 
 import structlog
 from fastapi import Request, status
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import CursorResult, delete, func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -128,15 +128,18 @@ class InMemoryRateLimiter:
             self._attempts.clear()
 
 
-def _parse_trusted_networks(entries: list[str]) -> list[ipaddress._BaseNetwork]:
-    networks: list[ipaddress._BaseNetwork] = []
+_Network = ipaddress.IPv4Network | ipaddress.IPv6Network
+
+
+def _parse_trusted_networks(entries: list[str]) -> list[_Network]:
+    networks: list[_Network] = []
     for raw in entries:
         with contextlib.suppress(ValueError):
             networks.append(ipaddress.ip_network(raw, strict=False))
     return networks
 
 
-def _is_trusted_ip(ip_str: str, networks: list[ipaddress._BaseNetwork]) -> bool:
+def _is_trusted_ip(ip_str: str, networks: list[_Network]) -> bool:
     if not networks:
         return False
     try:
@@ -332,7 +335,7 @@ class DatabaseRateLimiter:
             .execution_options(synchronize_session=False)
         )
         await db.commit()
-        return int(res.rowcount or 0)
+        return int(res.rowcount or 0) if isinstance(res, CursorResult) else 0
 
 
 login_rate_limiter = InMemoryRateLimiter()

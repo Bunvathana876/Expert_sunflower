@@ -15,6 +15,7 @@ import {
   XCircle,
   Download,
   Share2,
+  NotebookPen,
 } from "lucide-react";
 import { useSessionDetail } from "../hooks";
 import { useDiseaseDetail } from "@/features/diseases/hooks";
@@ -22,6 +23,7 @@ import { PercentageVisualization } from "@/components/ui/PercentageVisualization
 import { DiseaseDetailModal } from "@/features/diseases/components/DiseaseDetailModal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { SunflowerIcon } from "@/components/ui/SunflowerIcon";
 import type { DiagnosisResponse, DiagnosisResult } from "@/types/api";
 
 const LazyDiagnosticReportModal = lazy(() =>
@@ -91,8 +93,7 @@ export function ResultPage(): React.JSX.Element {
 
   const isMatched = displayData.outcome === "matched" && displayData.results.length > 0;
   const topResult = isMatched ? displayData.results[0] : null;
-  const evaluatedSymptomsCount = (session?.symptom_count ?? displayData.results.length > 0) ? 8 : 0;
-  const totalAnalyzedDiseases = 26; // Complete database disease catalog count
+  const evaluatedSymptomsCount = session?.symptom_count ?? "—";
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -120,20 +121,36 @@ export function ResultPage(): React.JSX.Element {
       {/* Top Header & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-2xl" aria-hidden="true">
-              📊
-            </span>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-              {t("result.title")}
-            </h1>
+          <div className="flex items-center gap-3 mb-1">
+            <div className="w-11 h-11 rounded-xl bg-emerald-500/15 dark:bg-emerald-400/15 border border-emerald-500/30 flex items-center justify-center p-1.5 shrink-0 shadow-xs">
+              <SunflowerIcon
+                name="diagnosis"
+                size={28}
+                className="w-full h-full object-contain"
+                alt=""
+              />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                {t("result.title")}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                {t("result.subtitle")}
+              </p>
+            </div>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            {t("result.subtitle")}
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {topResult && (
+            <Link
+              className="sf-btn sf-btn--secondary sf-btn--sm"
+              to={`/journal?observation=${encodeURIComponent(t("journal.result_note", { disease: topResult.disease.name, confidence: Math.round(topResult.score * 100) }))}`}
+            >
+              <NotebookPen size={15} />
+              {t("journal.add_result")}
+            </Link>
+          )}
           {/* Export PDF Button */}
           {isMatched && (
             <button
@@ -169,7 +186,10 @@ export function ResultPage(): React.JSX.Element {
             <span>{t("diseases.print")}</span>
           </button>
 
-          <Link to="/check" className="sf-btn sf-btn--secondary sf-btn--sm flex items-center gap-1.5">
+          <Link
+            to="/check"
+            className="sf-btn sf-btn--secondary sf-btn--sm flex items-center gap-1.5"
+          >
             <RotateCcw size={15} />
             <span>{t("result.start_new")}</span>
           </Link>
@@ -190,10 +210,10 @@ export function ResultPage(): React.JSX.Element {
 
           <div className="sf-glass-card p-3.5 space-y-1">
             <div className="text-[0.7rem] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              {t("result.stat_analyzed")}
+              {t("result.stat_candidates")}
             </div>
             <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
-              {totalAnalyzedDiseases}
+              {displayData.results.length}
             </div>
           </div>
 
@@ -208,11 +228,11 @@ export function ResultPage(): React.JSX.Element {
 
           <div className="sf-glass-card p-3.5 space-y-1 border-amber-500/30 min-w-0">
             <div className="text-[0.7rem] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 truncate">
-              {t("result.stat_confidence")}
+              {t("result.match_score")}
             </div>
             <div className="text-xl font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1">
               <PercentageVisualization
-                value={topResult.confidence}
+                value={topResult.score}
                 variant="number"
                 className="font-mono text-xl"
               />
@@ -230,13 +250,19 @@ export function ResultPage(): React.JSX.Element {
         />
         <div className="space-y-0.5 min-w-0 flex-1">
           <div className="text-xs font-bold text-amber-900 dark:text-amber-200 break-words">
-            Agricultural Decision-Support Disclaimer
+            {t("result.disclaimer_title")}
           </div>
           <p className="text-xs text-amber-800/90 dark:text-amber-300/90 leading-relaxed break-words">
             {t("result.medical_disclaimer")}
           </p>
         </div>
       </div>
+
+      {isMatched && (
+        <p className="text-xs text-slate-600 dark:text-slate-300">
+          {t("result.match_score_explanation")}
+        </p>
+      )}
 
       {/* Ranked Candidate Cards */}
       {isMatched ? (
@@ -276,9 +302,9 @@ export function ResultPage(): React.JSX.Element {
                           </span>
                         )}
                         <span className="text-xs text-slate-400">
-                          {result.confidence >= 0.7
+                          {result.score >= 0.7
                             ? t("result.confidence_high")
-                            : result.confidence >= 0.4
+                            : result.score >= 0.4
                               ? t("result.confidence_mid")
                               : t("result.confidence_low")}
                         </span>
@@ -293,7 +319,7 @@ export function ResultPage(): React.JSX.Element {
                   {/* Circular Percentage Visualization Gauge */}
                   <div className="flex items-center gap-4 self-end sm:self-center shrink-0">
                     <PercentageVisualization
-                      value={result.confidence}
+                      value={result.score}
                       size={isTop ? 88 : 74}
                       strokeWidth={isTop ? 8 : 7}
                       sublabel={t("result.match_score")}
@@ -325,9 +351,6 @@ export function ResultPage(): React.JSX.Element {
                               className="inline-flex items-center gap-1 px-2 py-0.5 text-[0.7rem] font-medium rounded-md bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/60 text-slate-800 dark:text-slate-200"
                             >
                               <span>{ev.symptom}</span>
-                              <span className="text-amber-700 dark:text-amber-400 font-mono text-[0.65rem]">
-                                +{Math.round(ev.weight * 100)}%
-                              </span>
                             </span>
                           ))
                         ) : (
@@ -353,9 +376,6 @@ export function ResultPage(): React.JSX.Element {
                               className="inline-flex items-center gap-1 px-2 py-0.5 text-[0.7rem] font-medium rounded-md bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 text-slate-800 dark:text-slate-200"
                             >
                               <span>{ev.symptom}</span>
-                              <span className="text-rose-700 dark:text-rose-400 font-mono text-[0.65rem]">
-                                -{Math.round(ev.weight * 100)}%
-                              </span>
                             </span>
                           ))
                         ) : (

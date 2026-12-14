@@ -2,8 +2,16 @@ import type React from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowRight, BookOpen, GraduationCap, Languages, Leaf,
-  Microscope, ShieldCheck, Smartphone, Sprout, Users,
+  ArrowRight,
+  BookOpen,
+  GraduationCap,
+  Languages,
+  Leaf,
+  Microscope,
+  ShieldCheck,
+  Smartphone,
+  Sprout,
+  Users,
 } from "lucide-react";
 import sunflowerField from "@/assets/images/anatomy/banner-sunflower.jpg";
 import sunflowerLeaves from "@/assets/images/anatomy/leaves.jpg";
@@ -16,10 +24,13 @@ export function AboutPage(): React.JSX.Element {
     ? {
         eyebrow: "អំពីយើង",
         heading: "អំពី SUNFLOWER STUDIO",
-        intro: "Sunflower Studio គឺជាប្រព័ន្ធជំនាញកសិកម្ម ដែលជួយអ្នកប្រើប្រាស់ស្វែងយល់ពីជំងឺផ្កាឈូករ័ត្នដែលអាចកើតមាន តាមរយៈរោគសញ្ញាដែលបានសង្កេតឃើញ។",
-        support: "ប្រព័ន្ធនេះផ្តល់ព័ត៌មានងាយយល់ ដើម្បីគាំទ្រការថែទាំដំណាំ និងជួយកសិករ និស្សិត និងអ្នកជំនាញកសិកម្មសម្រេចចិត្តដោយមានព័ត៌មានច្បាស់លាស់។",
+        intro:
+          "Sunflower Studio គឺជាប្រព័ន្ធជំនាញកសិកម្ម ដែលជួយអ្នកប្រើប្រាស់ស្វែងយល់ពីជំងឺផ្កាឈូករ័ត្នដែលអាចកើតមាន តាមរយៈរោគសញ្ញាដែលបានសង្កេតឃើញ។",
+        support:
+          "ប្រព័ន្ធនេះផ្តល់ព័ត៌មានងាយយល់ ដើម្បីគាំទ្រការថែទាំដំណាំ និងជួយកសិករ និស្សិត និងអ្នកជំនាញកសិកម្មសម្រេចចិត្តដោយមានព័ត៌មានច្បាស់លាស់។",
         purpose: "គោលបំណងរបស់យើង",
-        purposeText: "ធ្វើឱ្យការស្វែងយល់ពីជំងឺផ្កាឈូករ័ត្នកាន់តែងាយស្រួល និងអាចប្រើប្រាស់បានទូលំទូលាយ តាមរយៈប្រព័ន្ធជំនាញផ្អែកលើចំណេះដឹង។",
+        purposeText:
+          "ធ្វើឱ្យការស្វែងយល់ពីជំងឺផ្កាឈូករ័ត្នកាន់តែងាយស្រួល និងអាចប្រើប្រាស់បានទូលំទូលាយ តាមរយៈប្រព័ន្ធជំនាញផ្អែកលើចំណេះដឹង។",
         what: "អ្វីដែលយើងផ្តល់ជូន",
         symptomTitle: "វិនិច្ឆ័យតាមរោគសញ្ញា",
         symptomDesc: "ជ្រើសរើសរោគសញ្ញាដែលសង្កេតឃើញ ដើម្បីស្វែងរកជំងឺដែលអាចកើតមាន។",
@@ -31,7 +42,8 @@ export function AboutPage(): React.JSX.Element {
         mobileDesc: "ចំណុចប្រទាក់ងាយស្រួលប្រើលើទូរស័ព្ទ និងកុំព្យូទ័រ។",
         mission: "បេសកកម្មរបស់យើង",
         missionLead: "ជួយកសិករសម្រេចចិត្តដោយមានព័ត៌មានច្បាស់លាស់ ដើម្បីថែទាំដំណាំផ្កាឈូករ័ត្ន។",
-        missionBody: "យើងចង់ភ្ជាប់ចំណេះដឹងកសិកម្មជាមួយការសង្កេតនៅក្នុងចម្ការ តាមរយៈឧបករណ៍ងាយស្រួលប្រើ ដែលគាំទ្រការស្វែងរកបញ្ហាជំងឺដំណាំ និងការគ្រប់គ្រងសមស្រប។",
+        missionBody:
+          "យើងចង់ភ្ជាប់ចំណេះដឹងកសិកម្មជាមួយការសង្កេតនៅក្នុងចម្ការ តាមរយៈឧបករណ៍ងាយស្រួលប្រើ ដែលគាំទ្រការស្វែងរកបញ្ហាជំងឺដំណាំ និងការគ្រប់គ្រងសមស្រប។",
         audience: "អ្នកណាអាចប្រើប្រាស់បាន?",
         growers: "កសិករដាំផ្កាឈូករ័ត្ន",
         growersDesc: "ពិនិត្យរោគសញ្ញា និងស្វែងយល់ពីការណែនាំថែទាំដំណាំ។",
@@ -41,15 +53,19 @@ export function AboutPage(): React.JSX.Element {
         expertsDesc: "ប្រើជាឯកសារយោងសម្រាប់ការសិក្សា និងការគាំទ្រនៅក្នុងចម្ការ។",
         ctaTitle: "ស្វែងយល់ពីសុខភាពផ្កាឈូករ័ត្នថ្ងៃនេះ",
         ctaDesc: "ពិនិត្យរោគសញ្ញា សិក្សាពីជំងឺ និងស្វែងយល់ពីការណែនាំសម្រាប់ការថែទាំដំណាំ។",
-        disclaimer: "លទ្ធផលនេះជាព័ត៌មានគាំទ្រការសម្រេចចិត្ត មិនមែនជាការជំនួសការវាយតម្លៃរបស់អ្នកជំនាញកសិកម្មទេ។",
+        disclaimer:
+          "លទ្ធផលនេះជាព័ត៌មានគាំទ្រការសម្រេចចិត្ត មិនមែនជាការជំនួសការវាយតម្លៃរបស់អ្នកជំនាញកសិកម្មទេ។",
       }
     : {
         eyebrow: "ABOUT US",
         heading: "ABOUT SUNFLOWER STUDIO",
-        intro: "Sunflower Studio is an agricultural expert system that helps identify possible sunflower diseases based on observed plant symptoms.",
-        support: "It provides practical, easy-to-understand guidance to support healthier sunflower crops and more informed decision-making for growers, students, and agricultural professionals.",
+        intro:
+          "Sunflower Studio is an agricultural expert system that helps identify possible sunflower diseases based on observed plant symptoms.",
+        support:
+          "It provides practical, easy-to-understand guidance to support healthier sunflower crops and more informed decision-making for growers, students, and agricultural professionals.",
         purpose: "Our Purpose",
-        purposeText: "To make sunflower disease identification easier, more accessible, and more reliable through a knowledge-based expert system.",
+        purposeText:
+          "To make sunflower disease identification easier, more accessible, and more reliable through a knowledge-based expert system.",
         what: "What We Do",
         symptomTitle: "Symptom-Based Diagnosis",
         symptomDesc: "Analyze observed plant symptoms to suggest possible diseases.",
@@ -61,7 +77,8 @@ export function AboutPage(): React.JSX.Element {
         mobileDesc: "A simple, responsive interface for desktop and mobile use.",
         mission: "Our Mission",
         missionLead: "Helping growers make more informed decisions for healthier sunflower crops.",
-        missionBody: "We aim to bridge the gap between agricultural knowledge and on-field practice by providing an accessible, user-friendly tool that supports early disease investigation and appropriate management options.",
+        missionBody:
+          "We aim to bridge the gap between agricultural knowledge and on-field practice by providing an accessible, user-friendly tool that supports early disease investigation and appropriate management options.",
         audience: "Who Can Use It",
         growers: "Sunflower Growers",
         growersDesc: "Identify possible diseases and find practical care guidance.",
@@ -70,8 +87,10 @@ export function AboutPage(): React.JSX.Element {
         experts: "Agronomists & Researchers",
         expertsDesc: "A reference tool for teaching, extension, and field support.",
         ctaTitle: "Explore Sunflower Health Today",
-        ctaDesc: "Check plant symptoms, learn about diseases, and get practical guidance to keep your sunflowers healthy.",
-        disclaimer: "Decision-support information only. Confirm important crop interventions with a qualified agricultural professional.",
+        ctaDesc:
+          "Check plant symptoms, learn about diseases, and get practical guidance to keep your sunflowers healthy.",
+        disclaimer:
+          "Decision-support information only. Confirm important crop interventions with a qualified agricultural professional.",
       };
 
   const services = [
@@ -94,9 +113,13 @@ export function AboutPage(): React.JSX.Element {
           <span className="h-px w-9 bg-[#7B9E67]" aria-hidden="true" />
           {copy.eyebrow}
         </p>
-        <h1 className={isKhmer
-          ? "mt-5 max-w-5xl text-3xl font-extrabold leading-[1.65] sm:text-4xl"
-          : "mt-5 max-w-5xl text-[clamp(2.4rem,5vw,4.5rem)] font-extrabold uppercase leading-[1.06] tracking-[-0.045em]"}>
+        <h1
+          className={
+            isKhmer
+              ? "mt-5 max-w-5xl text-3xl font-extrabold leading-[1.65] sm:text-4xl"
+              : "mt-5 max-w-5xl text-[clamp(2.4rem,5vw,4.5rem)] font-extrabold uppercase leading-[1.06] tracking-[-0.045em]"
+          }
+        >
           {copy.heading}
         </h1>
       </header>
@@ -113,10 +136,17 @@ export function AboutPage(): React.JSX.Element {
       </figure>
 
       {/* Two-column statement, same hierarchy as the reference. */}
-      <section className="grid items-start gap-6 md:grid-cols-[1.15fr_0.85fr] md:gap-12" aria-label={copy.eyebrow}>
-        <h2 className={isKhmer
-          ? "max-w-2xl text-xl font-bold leading-[1.8] sm:text-2xl"
-          : "max-w-2xl text-2xl font-bold leading-[1.4] tracking-tight sm:text-3xl"}>
+      <section
+        className="grid items-start gap-6 md:grid-cols-[1.15fr_0.85fr] md:gap-12"
+        aria-label={copy.eyebrow}
+      >
+        <h2
+          className={
+            isKhmer
+              ? "max-w-2xl text-xl font-bold leading-[1.8] sm:text-2xl"
+              : "max-w-2xl text-2xl font-bold leading-[1.4] tracking-tight sm:text-3xl"
+          }
+        >
           {copy.intro}
         </h2>
         <p className="border-l border-[#C6D4C2] pl-6 text-sm leading-7 text-[#4D6355] dark:border-[#526B55] dark:text-[#CBDACA] sm:text-base sm:leading-8">
@@ -125,15 +155,22 @@ export function AboutPage(): React.JSX.Element {
       </section>
 
       {/* Editorial three-column section; avoid oversized feature cards. */}
-      <section className="grid items-start gap-8 md:grid-cols-[0.92fr_1.12fr_0.9fr] md:gap-8 lg:gap-12" aria-label={copy.what}>
+      <section
+        className="grid items-start gap-8 md:grid-cols-[0.92fr_1.12fr_0.9fr] md:gap-8 lg:gap-12"
+        aria-label={copy.what}
+      >
         <div className="space-y-4">
-          <h2 className="inline-block border-b-2 border-[#8DAA78] pb-2 text-lg font-bold">{copy.purpose}</h2>
+          <h2 className="inline-block border-b-2 border-[#8DAA78] pb-2 text-lg font-bold">
+            {copy.purpose}
+          </h2>
           <p className="max-w-sm text-sm leading-7 text-[#405547] dark:text-[#CDDDCD] sm:text-base">
             {copy.purposeText}
           </p>
         </div>
         <div className="space-y-4">
-          <h2 className="inline-block border-b-2 border-[#8DAA78] pb-2 text-lg font-bold">{copy.what}</h2>
+          <h2 className="inline-block border-b-2 border-[#8DAA78] pb-2 text-lg font-bold">
+            {copy.what}
+          </h2>
           <ul className="space-y-4">
             {services.map(({ Icon, title, desc }) => (
               <li key={title} className="flex items-start gap-3">
@@ -142,7 +179,9 @@ export function AboutPage(): React.JSX.Element {
                 </span>
                 <div className="space-y-0.5">
                   <h3 className="text-sm font-bold leading-6">{title}</h3>
-                  <p className="text-xs leading-5 text-[#597060] dark:text-[#C0D1C0] sm:text-sm">{desc}</p>
+                  <p className="text-xs leading-5 text-[#597060] dark:text-[#C0D1C0] sm:text-sm">
+                    {desc}
+                  </p>
                 </div>
               </li>
             ))}
@@ -159,16 +198,28 @@ export function AboutPage(): React.JSX.Element {
       {/* Mission and audience: editorial columns instead of more dashboard cards. */}
       <section className="grid gap-10 border-t border-[#E5EADB] pt-9 dark:border-[#3B5441] md:grid-cols-2 md:gap-12">
         <div className="space-y-4">
-          <h2 className="inline-block border-b-2 border-[#8DAA78] pb-2 text-lg font-bold">{copy.mission}</h2>
+          <h2 className="inline-block border-b-2 border-[#8DAA78] pb-2 text-lg font-bold">
+            {copy.mission}
+          </h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <h3 className={isKhmer ? "text-lg font-semibold leading-[1.7]" : "text-xl font-semibold leading-snug tracking-tight sm:text-2xl"}>
+            <h3
+              className={
+                isKhmer
+                  ? "text-lg font-semibold leading-[1.7]"
+                  : "text-xl font-semibold leading-snug tracking-tight sm:text-2xl"
+              }
+            >
               {copy.missionLead}
             </h3>
-            <p className="text-sm leading-7 text-[#4D6355] dark:text-[#CDDDCD]">{copy.missionBody}</p>
+            <p className="text-sm leading-7 text-[#4D6355] dark:text-[#CDDDCD]">
+              {copy.missionBody}
+            </p>
           </div>
         </div>
         <div className="space-y-4">
-          <h2 className="inline-block border-b-2 border-[#8DAA78] pb-2 text-lg font-bold">{copy.audience}</h2>
+          <h2 className="inline-block border-b-2 border-[#8DAA78] pb-2 text-lg font-bold">
+            {copy.audience}
+          </h2>
           <ul className="space-y-4">
             {audiences.map(({ Icon, title, desc }) => (
               <li key={title} className="flex items-start gap-3">
@@ -177,7 +228,9 @@ export function AboutPage(): React.JSX.Element {
                 </span>
                 <div>
                   <h3 className="text-sm font-bold">{title}</h3>
-                  <p className="mt-1 text-xs leading-5 text-[#597060] dark:text-[#C0D1C0] sm:text-sm">{desc}</p>
+                  <p className="mt-1 text-xs leading-5 text-[#597060] dark:text-[#C0D1C0] sm:text-sm">
+                    {desc}
+                  </p>
                 </div>
               </li>
             ))}
@@ -194,15 +247,31 @@ export function AboutPage(): React.JSX.Element {
           className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-20 dark:opacity-10"
           loading="lazy"
         />
-        <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#F1F4E7]/80 via-[#F6F7EE]/95 to-[#F1F4E7]/80 dark:from-[#20382A]/95 dark:via-[#20382A]/95 dark:to-[#20382A]/95" aria-hidden="true" />
+        <div
+          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#F1F4E7]/80 via-[#F6F7EE]/95 to-[#F1F4E7]/80 dark:from-[#20382A]/95 dark:via-[#20382A]/95 dark:to-[#20382A]/95"
+          aria-hidden="true"
+        />
         <div className="mx-auto max-w-2xl space-y-4">
-          <div className="flex items-center justify-center gap-4 text-[#578461] dark:text-[#C4D8B4]" aria-hidden="true">
+          <div
+            className="flex items-center justify-center gap-4 text-[#578461] dark:text-[#C4D8B4]"
+            aria-hidden="true"
+          >
             <span className="h-px w-12 bg-[#9DB992]" />
             <Leaf size={21} strokeWidth={1.6} />
             <span className="h-px w-12 bg-[#9DB992]" />
           </div>
-          <h2 className={isKhmer ? "text-2xl font-bold leading-[1.7] sm:text-3xl" : "text-3xl font-bold tracking-tight sm:text-4xl"}>{copy.ctaTitle}</h2>
-          <p className="mx-auto max-w-xl text-sm leading-7 text-[#4B6250] dark:text-[#D0DEC8] sm:text-base">{copy.ctaDesc}</p>
+          <h2
+            className={
+              isKhmer
+                ? "text-2xl font-bold leading-[1.7] sm:text-3xl"
+                : "text-3xl font-bold tracking-tight sm:text-4xl"
+            }
+          >
+            {copy.ctaTitle}
+          </h2>
+          <p className="mx-auto max-w-xl text-sm leading-7 text-[#4B6250] dark:text-[#D0DEC8] sm:text-base">
+            {copy.ctaDesc}
+          </p>
           <div className="flex flex-wrap justify-center gap-3 pt-3">
             <Link
               to="/check"

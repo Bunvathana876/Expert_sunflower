@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -90,7 +91,7 @@ class RulesetResponse(BaseModel):
     id: int
     version: str
     algorithm: str
-    parameters: dict
+    parameters: dict[str, Any]
     is_active: bool
     published_at: datetime | None = None
     published_by: str | None = None

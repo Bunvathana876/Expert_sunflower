@@ -11,17 +11,19 @@ import {
   LogOut,
   LogIn,
   LayoutDashboard,
+  NotebookPen,
 } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { LanguageToggle } from "@/components/ui/LanguageToggle";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { SunflowerIcon } from "@/components/ui/SunflowerIcon";
 import { BottomNav } from "./BottomNav";
 import { AppFooter } from "./AppFooter";
 import { ThemeBackground } from "./ThemeBackground";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
 
-const LazyAIChatWidget = lazy(() =>
-  import("@/features/ai-assistant").then((m) => ({ default: m.AIChatWidget })),
+const LazyAdminCommandWidget = lazy(() =>
+  import("@/features/admin-commands").then((m) => ({ default: m.AdminCommandWidget })),
 );
 
 interface NavItem {
@@ -36,6 +38,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/", labelKey: "nav.home", icon: Home },
   { to: "/check", labelKey: "nav.check", icon: Stethoscope },
   { to: "/diseases", labelKey: "nav.diseases", icon: BookOpen },
+  { to: "/journal", labelKey: "nav.journal", icon: NotebookPen },
   { to: "/history", labelKey: "nav.history", icon: Clock, requireAuth: true },
   {
     to: "/admin",
@@ -68,32 +71,50 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.JS
   });
 
   return (
-    <div className={`sf-layout min-h-screen flex flex-col relative text-[var(--color-text)] ${isAboutPage ? "bg-[#FAF9F4] dark:bg-[#0E1712]" : ""}`}>
+    <div
+      className={`sf-layout min-h-screen flex flex-col relative text-[var(--color-text)] ${isAboutPage ? "bg-[#FAF9F4] dark:bg-[#0E1712]" : ""}`}
+    >
+      <a className="studio-skip-link" href="#main-content">
+        {isKhmer ? "រំលងទៅមាតិកា" : "Skip to content"}
+      </a>
       {/* Responsive Theme-Aware Botanical Ambient Background */}
       {!isAboutPage && <ThemeBackground />}
 
-      {/* AI Chat Widget (deferred off critical path) */}
-      <Suspense fallback={null}>
-        <LazyAIChatWidget />
-      </Suspense>
+      {(user?.role === "admin" || user?.role === "agronomist") && (
+        <Suspense fallback={null}>
+          <LazyAdminCommandWidget />
+        </Suspense>
+      )}
 
       {/* Modern Botanical Header */}
       <header className="sticky top-0 z-40 bg-[var(--color-bg-card)]/90 dark:bg-[#111C15]/90 backdrop-blur-md border-b border-[var(--color-border)] transition-colors shadow-2xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div
+          className={`${
+            isAboutPage ? "max-w-[1260px] px-4 sm:px-8 lg:px-12" : "max-w-6xl px-4 sm:px-6"
+          } mx-auto h-16 flex items-center justify-between gap-3`}
+        >
           {/* Brand */}
           <Link
             to="/"
             className="flex items-center gap-2.5 text-decoration-none shrink min-w-0 group"
           >
-            <div className="w-9 h-9 rounded-xl bg-[var(--color-primary-subtle)] border border-[var(--color-secondary)]/40 flex items-center justify-center text-xl shrink-0 group-hover:scale-105 transition-transform">
-              🌻
+            <div className="w-9 h-9 rounded-xl bg-[var(--color-primary-subtle)] border border-[var(--color-secondary)]/30 flex items-center justify-center p-1 shrink-0 group-hover:scale-105 transition-transform overflow-hidden shadow-2xs">
+              <SunflowerIcon
+                name="brand"
+                size={28}
+                className="w-full h-full object-contain"
+                alt=""
+              />
             </div>
             <div className="flex flex-col min-w-0">
               <span className="font-extrabold text-sm sm:text-base tracking-tight text-[var(--color-primary)] dark:text-[var(--color-text)] leading-tight truncate">
                 Sunflower Studio
               </span>
               <div className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-secondary)]" aria-hidden="true" />
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-[var(--color-secondary)]"
+                  aria-hidden="true"
+                />
                 <span className="text-[0.62rem] sm:text-[0.66rem] font-bold text-[var(--color-text-muted)] tracking-wider uppercase font-mono truncate">
                   {isKhmer ? "វេទិការោគវិនិច្ឆ័យកសិកម្ម" : "Agricultural Diagnostics"}
                 </span>
@@ -116,6 +137,7 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.JS
                 <Link
                   key={item.to}
                   to={item.to}
+                  aria-current={active ? "page" : undefined}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
                     active
                       ? "bg-[var(--color-primary)] text-white dark:bg-[var(--color-primary)] dark:text-[#0E1712] font-bold shadow-2xs"
@@ -184,7 +206,15 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.JS
       <OfflineBanner />
 
       {/* Main Content Viewport */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 pb-28 md:pb-16">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={`flex-1 w-full mx-auto ${
+          isAboutPage
+            ? "max-w-[1260px] px-4 sm:px-8 lg:px-12 py-6 sm:py-8 pb-20"
+            : "max-w-6xl px-4 sm:px-6 py-8 pb-28 md:pb-16"
+        }`}
+      >
         {children}
       </main>
 

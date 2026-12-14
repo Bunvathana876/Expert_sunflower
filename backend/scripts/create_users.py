@@ -9,6 +9,7 @@ from argon2 import PasswordHasher
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.db.session import async_session_factory
 from app.models.auth import Role, User
 
@@ -16,13 +17,13 @@ USERS = [
     {
         "email": "expert@example.com",
         "username": "expert",
-        "password": "expert123",
+        "password_setting": "EXPERT_PASSWORD",
         "role": "agronomist",
     },
     {
         "email": "grower@example.com",
         "username": "grower",
-        "password": "grower123",
+        "password_setting": "GROWER_PASSWORD",
         "role": "grower",
     },
 ]
@@ -30,6 +31,11 @@ USERS = [
 
 async def create_users(session: AsyncSession) -> None:
     """Create sample users."""
+    settings = get_settings()
+    passwords = {user["role"]: getattr(settings, user["password_setting"]) for user in USERS}
+    if any(not password for password in passwords.values()):
+        raise RuntimeError("EXPERT_PASSWORD and GROWER_PASSWORD are required to create sample users")
+
     print("👤 Creating user accounts...")
     print()
 
@@ -53,7 +59,7 @@ async def create_users(session: AsyncSession) -> None:
             continue
 
         role = roles[user_data["role"]]
-        hashed = ph.hash(user_data["password"])
+        hashed = ph.hash(passwords[user_data["role"]])
 
         user = User(
             email=user_data["email"],
@@ -69,13 +75,6 @@ async def create_users(session: AsyncSession) -> None:
     print()
     print("✅ Users created!")
     print()
-    print("Login credentials:")
-    print("-" * 50)
-    for user_data in USERS:
-        print(f"{user_data['role'].upper()}:")
-        print(f"  Username: {user_data['username']}")
-        print(f"  Password: {user_data['password']}")
-        print()
 
 
 async def main() -> None:

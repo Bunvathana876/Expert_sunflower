@@ -111,6 +111,7 @@ export type DiagnosisOutcome = "matched" | "no_match";
 export interface DiagnosisRequest {
   locale: string;
   answers: Record<number, Answer>;
+  client_request_id?: string;
 }
 
 export interface DiseaseRef {

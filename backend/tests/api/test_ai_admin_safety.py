@@ -502,10 +502,25 @@ async def test_referential_integrity_blocks_symptom_deletion_when_used(
 async def test_existing_ai_health_and_diagnostics_unaffected(
     client: AsyncClient,
 ) -> None:
-    """AI health check remains operational and unimpacted by safety additions."""
-    with patch.object(ai_config, "AI_ENABLED", False):
-        resp = await client.get("/api/v1/ai/health")
-        assert resp.status_code == 200
-        data = resp.json()
-        assert data["ollama_available"] is False
-        assert data["status"] == "disabled"
+    """Removed model health endpoint is not exposed."""
+    response = await client.get("/api/v1/ai/health")
+    assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_admin_unknown_command_returns_deterministic_help(
+    client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """Unsupported commands return help without calling a model service."""
+    _admin, token = await _create_user(
+        db_session, "admin_help", "admin", ["disease:read"]
+    )
+    with patch.object(ai_config, "AI_ENABLED", True):
+        response = await client.post(
+            "/api/v1/ai/admin/chat",
+            json={"message": "What is the weather?", "locale": "en"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    assert response.status_code == 200
+    assert "Available Admin Commands" in response.json()["message"]

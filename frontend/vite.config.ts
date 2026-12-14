@@ -61,8 +61,8 @@ export default defineConfig({
       ],
       manifest: {
         name: "Sunflower Expert System",
-        short_name: "Sunflower AI",
-        description: "Bilingual AI Expert System for Sunflower Disease Diagnosis and Care",
+        short_name: "Sunflower",
+        description: "Bilingual rule-based sunflower disease diagnosis and care",
         theme_color: "#1A2411",
         background_color: "#1A2411",
         display: "standalone",

@@ -10,7 +10,9 @@ import uuid
 from collections.abc import Mapping
 from decimal import Decimal
 
-from app.core.errors import NotFoundError
+from sqlalchemy.exc import IntegrityError
+
+from app.core.errors import ConflictError, NotFoundError
 from app.models.auth import User
 from app.models.diagnosis import (
     DiagnosisResult,
@@ -228,6 +230,16 @@ class DiagnosisRunner:
         user: User | None,
     ) -> DiagnosisResponse:
         """Evaluate diagnosis and persist the session, selected symptoms, and ranked results."""
+        session_id = (
+            uuid.uuid5(uuid.NAMESPACE_URL, f"sunflower-diagnosis:{user.id}:{req.client_request_id}")
+            if user and req.client_request_id
+            else uuid.uuid4()
+        )
+        if req.client_request_id:
+            existing = await self.repository.get_session_by_id(session_id)
+            if existing is not None:
+                return await self._replay_session(req, user, session_id, existing)
+
         ruleset, params, rules, disease_names, symptom_codes = await self._load_engine_context(
             req.locale
         )
@@ -241,7 +253,6 @@ class DiagnosisRunner:
             locale=req.locale,
         )
 
-        session_id = uuid.uuid4()
         top_disease_id = results[0].disease.id if results else None
         top_confidence = Decimal(f"{results[0].confidence:.3f}") if results else None
 
@@ -280,7 +291,17 @@ class DiagnosisRunner:
                 )
             )
 
-        await self.repository.save_session(session)
+        if req.client_request_id:
+            try:
+                async with self.repository.session.begin_nested():
+                    await self.repository.save_session(session)
+            except IntegrityError:
+                existing = await self.repository.get_session_by_id(session_id)
+                if existing is None:
+                    raise
+                return await self._replay_session(req, user, session_id, existing)
+        else:
+            await self.repository.save_session(session)
 
         return DiagnosisResponse(
             session_id=session.id,
@@ -289,6 +310,33 @@ class DiagnosisRunner:
             results=results,
             next_best_questions=next_questions,
             feedback_prompt=feedback_prompt,
+        )
+
+    async def _replay_session(
+        self,
+        req: DiagnosisRequest,
+        user: User | None,
+        session_id: uuid.UUID,
+        existing: DiagnosisSession,
+    ) -> DiagnosisResponse:
+        """Return a saved submission only when its owner and answers match the retry."""
+        saved_answers = {item.symptom_id: item.answer.value for item in existing.selected_symptoms}
+        if (
+            user is None
+            or existing.user_id != user.id
+            or existing.locale != req.locale
+            or saved_answers != req.answers
+        ):
+            raise ConflictError(detail="Request ID was already used for a different diagnosis")
+
+        detail = await self.get_session(session_id, user)
+        return DiagnosisResponse(
+            session_id=detail.session_id,
+            ruleset_version=detail.ruleset_version,
+            outcome=detail.outcome,
+            results=detail.results,
+            next_best_questions=detail.next_best_questions,
+            feedback_prompt=detail.feedback_prompt,
         )
 
     async def get_history(

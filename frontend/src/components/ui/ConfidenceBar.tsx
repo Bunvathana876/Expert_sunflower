@@ -9,10 +9,11 @@ interface ConfidenceBarProps {
   className?: string;
   /** Size variant */
   size?: "sm" | "md" | "lg";
+  label?: string;
 }
 
 /**
- * Animated horizontal bar showing diagnosis confidence.
+ * Horizontal bar showing a diagnosis score.
  * Color interpolates from red (low) → yellow (mid) → green (high).
  */
 export function ConfidenceBar({
@@ -20,6 +21,7 @@ export function ConfidenceBar({
   showLabel = true,
   className,
   size = "md",
+  label = "confidence",
 }: ConfidenceBarProps): React.JSX.Element {
   const clamped = Math.max(0, Math.min(1, value));
   const percent = Math.round(clamped * 100);
@@ -42,7 +44,7 @@ export function ConfidenceBar({
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={`${percent}% confidence`}
+        aria-label={`${percent}% ${label}`}
       >
         <div
           className="sf-confidence__fill"

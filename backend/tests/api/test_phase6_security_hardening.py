@@ -11,16 +11,24 @@ from __future__ import annotations
 import pytest
 from httpx import AsyncClient
 from pydantic import ValidationError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
+
+
+def test_jwt_secret_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("JWT_SECRET", raising=False)
+    with pytest.raises(ValidationError, match="JWT_SECRET is required; generate one with"):
+        Settings(_env_file=None, DATABASE_URL="sqlite://")
+    with pytest.raises(ValidationError, match="JWT_SECRET is required; generate one with"):
+        Settings(_env_file=None, DATABASE_URL="sqlite://", JWT_SECRET="")
 
 
 def test_jwt_secret_length_validation() -> None:
     """Settings must reject JWT secrets under 32 bytes per RFC 7518."""
     # Under 32 bytes
-    with pytest.raises(ValidationError, match="at least 32 bytes"):
+    with pytest.raises(ValidationError, match="at least 32 bytes") as error:
         Settings(JWT_SECRET="short-secret-under-32-chars")
+    assert "short-secret-under-32-chars" not in str(error.value)
 
     # Exactly 32 bytes
     s_32 = Settings(JWT_SECRET="a" * 32)
@@ -38,6 +46,7 @@ def test_production_rejects_placeholder_secrets() -> None:
         "changeme-security-key-with-padding-to-reach-32-bytes-min",
         "placeholder-super-secret-key-padding-to-reach-32-bytes",
         "default-super-secret-key-padding-to-reach-32-bytes-min",
+        "GENERATE_32_BYTE_HEX_SECRET_HERE",
     ]
     for placeholder in placeholders:
         with pytest.raises(ValidationError, match="insecure development placeholder in production"):
@@ -155,41 +164,12 @@ async def test_hsts_policy_and_preload_omission(
 
 
 @pytest.mark.asyncio
-async def test_ai_vision_route_security_and_disabled_state(
+async def test_removed_image_analysis_route(
     client: AsyncClient,
-    db_session: AsyncSession,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """AI image analysis route requires authentication and honors disable flag."""
-    from sqlalchemy import select
-
-    from ai.config import ai_config
-    from app.core.security import create_access_token
-    from app.models.auth import User
-    from scripts.seed import seed_database
-
-    await seed_database(db_session)
-    admin = (await db_session.execute(select(User).where(User.username == "admin"))).scalar_one()
-
-    # 1. Unauthenticated request -> 401 Unauthorized
-    resp_unauth = await client.post(
-        "/api/v1/ai/analyze-image",
-        json={"image_base64": "dummy", "locale": "en"},
-    )
-    assert resp_unauth.status_code == 401
-
-    # 2. Authenticated user when vision is disabled -> 503 Service Unavailable
-    token, _ = create_access_token(user_id=admin.id, role="admin", permissions=[])
-    monkeypatch.setattr(ai_config, "AI_ENABLED", True)
-    monkeypatch.setattr(ai_config, "AI_VISION_ENABLED", False)
-
-    resp_disabled = await client.post(
-        "/api/v1/ai/analyze-image",
-        headers={"Authorization": f"Bearer {token}"},
-        json={"image_base64": "dummy", "locale": "en"},
-    )
-    assert resp_disabled.status_code == 503
-    assert "Vision AI features are currently disabled" in resp_disabled.json()["detail"]
+    """Removed image recognition is no longer exposed as an API route."""
+    response = await client.post("/api/v1/ai/analyze-image", json={"image_base64": "dummy"})
+    assert response.status_code == 404
 
 
 def test_tightened_trusted_proxy_boundary_and_spoof_rejection() -> None:

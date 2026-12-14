@@ -6,6 +6,7 @@ export interface PendingDiagnosisItem {
   createdAt: number;
   locale: string;
   answers: Record<number, Answer>;
+  ownerId?: number;
   photoBase64?: string; // Stored offline base64 image
   notes?: string;
   status: "pending" | "syncing" | "failed";
@@ -26,6 +27,13 @@ interface SunflowerDB extends DBSchema {
 
 const DB_NAME = "sunflower-offline-db";
 const DB_VERSION = 1;
+export const OFFLINE_QUEUE_CHANGED = "sunflower-offline-queue-changed";
+
+function notifyQueueChanged(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(OFFLINE_QUEUE_CHANGED));
+  }
+}
 
 let dbPromise: Promise<IDBPDatabase<SunflowerDB>> | null = null;
 
@@ -53,28 +61,52 @@ export async function enqueueOfflineDiagnosis(
   const db = await getDB();
   const item: PendingDiagnosisItem = {
     ...payload,
-    id: typeof crypto !== "undefined" && crypto.randomUUID
-      ? crypto.randomUUID()
-      : `offline_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+    id:
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `offline_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
     createdAt: Date.now(),
     status: "pending",
     retryCount: 0,
   };
 
   await db.put("pending_diagnoses", item);
+  notifyQueueChanged();
   return item;
 }
 
-/** Retrieve all pending items */
+/** Retrieve all unsynced items, including interrupted and failed attempts */
 export async function getPendingDiagnoses(): Promise<PendingDiagnosisItem[]> {
   const db = await getDB();
-  return db.getAllFromIndex("pending_diagnoses", "by-status", "pending");
+  return db.getAllFromIndex("pending_diagnoses", "by-created");
 }
 
 /** Get total count of unsynced items */
-export async function getPendingCount(): Promise<number> {
+export async function getPendingCount(ownerId?: number): Promise<number> {
   const db = await getDB();
-  return db.countFromIndex("pending_diagnoses", "by-status", "pending");
+  if (ownerId === undefined) {
+    return db.count("pending_diagnoses");
+  }
+  const items = await getPendingDiagnoses();
+  return items.filter((item) => item.ownerId === undefined || item.ownerId === ownerId).length;
+}
+
+/** Count records saved before account ownership was recorded. */
+export async function getUnownedCount(): Promise<number> {
+  const items = await getPendingDiagnoses();
+  return items.filter((item) => item.ownerId === undefined).length;
+}
+
+/** Assign older unowned records only after the user chooses the current account. */
+export async function claimUnownedDiagnoses(ownerId: number): Promise<void> {
+  const db = await getDB();
+  const items = await getPendingDiagnoses();
+  for (const item of items) {
+    if (item.ownerId === undefined) {
+      await db.put("pending_diagnoses", { ...item, ownerId });
+    }
+  }
+  notifyQueueChanged();
 }
 
 /** Mark an item status (e.g. syncing or failed) */
@@ -87,8 +119,12 @@ export async function updateDiagnosisStatus(
   const item = await db.get("pending_diagnoses", id);
   if (item) {
     item.status = status;
-    item.retryCount += 1;
-    if (errorMessage) item.errorMessage = errorMessage;
+    if (status === "syncing") {
+      item.retryCount += 1;
+      delete item.errorMessage;
+    } else if (errorMessage) {
+      item.errorMessage = errorMessage;
+    }
     await db.put("pending_diagnoses", item);
   }
 }
@@ -97,11 +133,12 @@ export async function updateDiagnosisStatus(
 export async function removeSyncedDiagnosis(id: string): Promise<void> {
   const db = await getDB();
   await db.delete("pending_diagnoses", id);
+  notifyQueueChanged();
 }
 
 /** Clear all stored offline data */
 export async function clearAllPendingDiagnoses(): Promise<void> {
   const db = await getDB();
   await db.clear("pending_diagnoses");
+  notifyQueueChanged();
 }
-
