@@ -56,8 +56,8 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.JS
   const { t, i18n } = useTranslation();
   const { isAuthenticated, logout, user, hasPermission } = useAuth();
   const location = useLocation();
-  const isKhmer = i18n.language === "km";
   const isAboutPage = location.pathname === "/about";
+  const isKhmer = i18n.language === "km";
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
@@ -71,12 +71,14 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.JS
   });
 
   return (
-    <div className="sf-layout min-h-screen flex flex-col relative text-[var(--color-text)]">
+    <div
+      className={`sf-layout min-h-screen flex flex-col relative text-[var(--color-text)] ${isAboutPage ? "bg-[#FAF9F4] dark:bg-[#0E1712]" : ""}`}
+    >
       <a className="studio-skip-link" href="#main-content">
         {isKhmer ? "រំលងទៅមាតិកា" : "Skip to content"}
       </a>
       {/* Responsive Theme-Aware Botanical Ambient Background */}
-      <ThemeBackground />
+      {!isAboutPage && <ThemeBackground />}
 
       {(user?.role === "admin" || user?.role === "agronomist") && (
         <Suspense fallback={null}>

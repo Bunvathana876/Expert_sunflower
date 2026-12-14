@@ -31,7 +31,6 @@ log = structlog.get_logger(__name__)
 
 _settings = get_settings()
 
-
 def prepare_async_database_url_and_args(raw_url: str) -> tuple[str, dict[str, Any]]:
     """Normalize database connection string and configure driver arguments.
 

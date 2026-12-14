@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-sunflower}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sunflower_dev_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-sunflower}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
@@ -19,7 +19,7 @@ services:
     image: dpage/pgadmin4
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@sunflower.local}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-AdminPassword123!}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Set PGADMIN_DEFAULT_PASSWORD in .env}
       PGADMIN_CONFIG_CHECK_EMAIL_DELIVERABILITY: "False"
       PGADMIN_CONFIG_ALLOW_SPECIAL_EMAIL_DOMAINS: "['local']"
     ports:
@@ -34,7 +34,7 @@ services:
       context: ./backend
       target: dev
     environment:
-      - ALEMBIC_DATABASE_URL=${ALEMBIC_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-sunflower}:${POSTGRES_PASSWORD:-sunflower_dev_password}@db:5432/${POSTGRES_DB:-sunflower}}
+      - ALEMBIC_DATABASE_URL=${ALEMBIC_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-sunflower}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-sunflower}}
     depends_on:
       db:
         condition: service_healthy
@@ -47,8 +47,8 @@ services:
       context: ./backend
       target: dev
     environment:
-      - DATABASE_URL=${DATABASE_URL:-postgresql+asyncpg://${POSTGRES_USER:-sunflower}:${POSTGRES_PASSWORD:-sunflower_dev_password}@db:5432/${POSTGRES_DB:-sunflower}}
-      - ALEMBIC_DATABASE_URL=${ALEMBIC_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-sunflower}:${POSTGRES_PASSWORD:-sunflower_dev_password}@db:5432/${POSTGRES_DB:-sunflower}}
+      - DATABASE_URL=${DATABASE_URL:-postgresql+asyncpg://${POSTGRES_USER:-sunflower}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-sunflower}}
+      - ALEMBIC_DATABASE_URL=${ALEMBIC_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-sunflower}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-sunflower}}
     env_file:
       - path: .env
         required: false

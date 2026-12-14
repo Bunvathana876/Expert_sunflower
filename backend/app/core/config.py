@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     ADMIN_EMAIL: str = "admin@example.com"
     ADMIN_USERNAME: str = "admin"
     ADMIN_PASSWORD: str = ""
+    EXPERT_PASSWORD: str = ""
+    GROWER_PASSWORD: str = ""
 
     # ---- Frontend (Vite) ----
     VITE_API_BASE_URL: str = "http://localhost:8000/api/v1"

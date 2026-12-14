@@ -143,7 +143,9 @@ cd Expert_sunflower-deploy
 
 # 2. Setup environment file
 cp .env.example .env
-# Generate random values, then set JWT_SECRET and ADMIN_PASSWORD in .env
+# Generate distinct random values for JWT_SECRET, POSTGRES_PASSWORD,
+# PGADMIN_DEFAULT_PASSWORD, and ADMIN_PASSWORD in .env.
+# Set EXPERT_PASSWORD and GROWER_PASSWORD only if creating sample users.
 openssl rand -hex 32
 
 # 3. Migrate the database, then start the API and frontend
@@ -166,7 +168,7 @@ startup stops; inspect `docker compose logs migrate` and retry after fixing the 
 - 🌐 **Grower Web App**: [http://localhost:5174](http://localhost:5174)
 - 🛡️ **Admin Dashboard**: [http://localhost:5174/admin](http://localhost:5174/admin)
 - 📄 **API Swagger Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- 🗄️ **pgAdmin 4 Console**: [http://localhost:5050](http://localhost:5050) (`admin@sunflower.local` / `AdminPassword123!`)
+- 🗄️ **pgAdmin 4 Console**: [http://localhost:5050](http://localhost:5050) (credentials from `.env`)
 
 ---
 
@@ -198,7 +200,7 @@ You can connect directly to a managed Supabase PostgreSQL 17 instance without ru
 #### 1. Backend Setup (FastAPI)
 
 ```bash
-# From the project root, create .env and set JWT_SECRET and ADMIN_PASSWORD as above.
+# From the project root, create .env and set the required values as above.
 cp .env.example .env
 openssl rand -hex 32  # Generate a value for each variable in .env
 cd backend
@@ -260,7 +262,7 @@ python -m scripts.create_users
 ### Script Inventory
 - `scripts.seed`: Idempotently seeds 3 roles, 19 permissions, 40 role_permissions, 8 anatomical categories, ruleset `2026.09.1`, and admin account.
 - `scripts.import_master_20_diseases`: Executes `backend/scripts/seed_20_diseases_and_symptoms.sql` to populate 20 diseases, 62 symptoms, and English/Khmer translations.
-- `scripts.create_users`: Creates standard `expert` and `grower` test accounts.
+- `scripts.create_users`: Creates optional `expert` and `grower` sample accounts when `EXPERT_PASSWORD` and `GROWER_PASSWORD` are set.
 - `scripts.cleanup_expired`: Periodic job to clean up expired refresh tokens and rate-limit audit records.
 - `scripts.reset_admin_password`: CLI tool to reset admin password securely.
 
@@ -268,13 +270,13 @@ python -m scripts.create_users
 
 ## 🔑 Default Seed Accounts
 
-After setting `ADMIN_PASSWORD` in `.env` and running the seed scripts, these accounts are available:
+After setting the passwords in `.env` and running the seed scripts, these accounts are available:
 
 | Role | Username / Identifier | Email | Password | Access Capabilities |
 |---|---|---|---|---|
 | **Administrator** | `admin` | `admin@example.com` | Value of `ADMIN_PASSWORD` in `.env` | Full system access, RBAC management, analytics, audit log |
-| **Agronomist** | `expert` | `expert@example.com` | `expert123` | Knowledge base editing, symptom weight calibration, feedback queue |
-| **Grower** | `grower` | `grower@example.com` | `grower123` | Plant health diagnosis, field journal, PDF reports, personal history |
+| **Agronomist** | `expert` | `expert@example.com` | Value of `EXPERT_PASSWORD` in `.env` | Knowledge base editing, symptom weight calibration, feedback queue |
+| **Grower** | `grower` | `grower@example.com` | Value of `GROWER_PASSWORD` in `.env` | Plant health diagnosis, field journal, PDF reports, personal history |
 
 > [!NOTE]
 > Growers can also freely register new accounts through the registration page at `/register`.
@@ -335,8 +337,8 @@ with `--env-file .env.prod -f docker-compose.prod.yml`. Never commit populated e
 
 | Variable | Description | Default / Example |
 |---|---|---|
-| `DATABASE_URL` | Async PostgreSQL connection string | `postgresql+asyncpg://sunflower:sunflower_dev_password@db:5432/sunflower` |
-| `ALEMBIC_DATABASE_URL` | Sync PostgreSQL connection string for Alembic | `postgresql+psycopg://sunflower:sunflower_dev_password@db:5432/sunflower` |
+| `DATABASE_URL` | Async PostgreSQL connection string; Compose derives it from `POSTGRES_*` | `postgresql+asyncpg://user:<password>@db:5432/sunflower` |
+| `ALEMBIC_DATABASE_URL` | Sync PostgreSQL connection string; Compose derives it from `POSTGRES_*` | `postgresql+psycopg://user:<password>@db:5432/sunflower` |
 | `JWT_SECRET` | Required persistent secret of at least 32 bytes | Generate with `openssl rand -hex 32` |
 | `JWT_ALG` | JWT signing algorithm | `HS256` |
 | `ACCESS_TTL_MIN` | Access token lifespan (minutes) | `15` |
@@ -347,6 +349,9 @@ with `--env-file .env.prod -f docker-compose.prod.yml`. Never commit populated e
 | `ADMIN_EMAIL` | Initial admin account email | `admin@example.com` |
 | `ADMIN_USERNAME` | Initial admin account username | `admin` |
 | `ADMIN_PASSWORD` | Required when seeding or resetting the admin account | Set a strong value in `.env` |
+| `POSTGRES_PASSWORD` | Required local database password | Generate a unique value in `.env` |
+| `PGADMIN_DEFAULT_PASSWORD` | Required local pgAdmin password | Generate a unique value in `.env` |
+| `EXPERT_PASSWORD`, `GROWER_PASSWORD` | Required only for optional sample users | Generate unique values in `.env` |
 | `MEDIA_BACKEND` | Storage backend for crop photos (`local` / `s3`) | `local` |
 | `VITE_API_BASE_URL` | Frontend API client base URL | `http://localhost:8000/api/v1` |
 

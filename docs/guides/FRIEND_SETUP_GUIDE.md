@@ -21,25 +21,14 @@ Welcome! This guide will walk you through setting up the **Sunflower Expert Syst
    cd "path/to/Expert_sunflower-deploy"
    ```
 
-3. Create or verify your `.env` file in the root directory:
+3. Create your `.env` file in the root directory:
    ```bash
-   touch .env
+   cp .env.example .env
+   openssl rand -hex 32
    ```
-   Open `.env` in any text editor and paste the following configuration:
-
-   ```env
-   # PostgreSQL Database Credentials
-   POSTGRES_USER=sunflower_admin
-   POSTGRES_PASSWORD=SuperSecurePassword123!
-   POSTGRES_DB=sunflower_db
-
-   # pgAdmin 4 Web Console Credentials
-   PGADMIN_DEFAULT_EMAIL=admin@sunflower.local
-   PGADMIN_DEFAULT_PASSWORD=AdminPassword123!
-
-   # FastAPI Backend Database URL
-   DATABASE_URL=postgresql+asyncpg://sunflower_admin:SuperSecurePassword123!@localhost:5433/sunflower_db
-   ```
+   Generate separate random values for `JWT_SECRET`, `POSTGRES_PASSWORD`,
+   `PGADMIN_DEFAULT_PASSWORD`, and `ADMIN_PASSWORD`, then set them in `.env`.
+   Docker Compose constructs its database URLs from the PostgreSQL settings.
 
 ---
 
@@ -51,10 +40,10 @@ Run this single command in your Terminal:
 docker compose up -d
 ```
 
-This starts all 4 containers in the background:
-- 🌐 **Frontend Web App**: `http://localhost:5173`
+This starts the database, migration job, API, frontend, and pgAdmin:
+- 🌐 **Frontend Web App**: `http://localhost:5174`
 - ⚡ **FastAPI Backend API**: `http://localhost:8000/docs`
-- 🐘 **PostgreSQL Database**: Port `5433` (Host) / `5432` (Docker Network)
+- 🐘 **PostgreSQL Database**: Port `5434` (Host) / `5432` (Docker Network)
 - 🖥️ **pgAdmin 4 Console**: `http://localhost:5050`
 
 To verify all containers are healthy:
@@ -70,7 +59,7 @@ docker compose ps
 1. Open your web browser (Safari/Chrome) and visit: **[http://localhost:5050](http://localhost:5050)**
 2. Log in using:
    - **Email Address**: `admin@sunflower.local`
-   - **Password**: `AdminPassword123!`
+   - **Password**: the value of `PGADMIN_DEFAULT_PASSWORD` in `.env`
 
 ### Step 2: Register the Database Server
 1. In the left sidebar, right-click on **Servers** -> Select **Register** -> **Server...**
@@ -79,9 +68,9 @@ docker compose ps
 3. In the **Connection** tab:
    - **Host name/address**: `db` *(because pgAdmin connects inside the Docker network)*
    - **Port**: `5432`
-   - **Maintenance database**: `sunflower_db`
-   - **Username**: `sunflower_admin`
-   - **Password**: `SuperSecurePassword123!`
+   - **Maintenance database**: `sunflower` (or your `POSTGRES_DB` value)
+   - **Username**: `sunflower` (or your `POSTGRES_USER` value)
+   - **Password**: the value of `POSTGRES_PASSWORD` in `.env`
    - Check the **Save password?** box.
 4. Click **Save**.
 
@@ -90,7 +79,7 @@ You will now see:
 Servers
  └── Sunflower Local DB
        └── Databases
-             └── sunflower_db
+             └── sunflower
                    └── Schemas
                          └── public
                                └── Tables
@@ -213,7 +202,7 @@ UNION ALL
 SELECT 'Disease-Symptom Rules', count(*) FROM disease_symptoms;
 ```
 
-Now open **`http://localhost:5173`** or **`http://localhost:5173/admin`** in your browser — your new diseases, symptoms, and live counter badges will appear immediately!
+Now open **`http://localhost:5174`** or **`http://localhost:5174/admin`** in your browser.
 
 ---
 
@@ -222,9 +211,9 @@ Now open **`http://localhost:5173`** or **`http://localhost:5173/admin`** in you
 If you are collaborating across two different Macs via **Tailscale**:
 1. Both Macs install and log into [Tailscale](https://tailscale.com/).
 2. Find the Host Mac's Tailscale IP address (e.g. `100.x.y.z`).
-3. The guest Mac connects to the host's database or API using the Tailscale IP:
-   - Database: `postgresql+asyncpg://sunflower_admin:SuperSecurePassword123!@100.x.y.z:5433/sunflower_db`
-   - Frontend API target: `http://100.x.y.z:8000`
+3. Configure a private, authenticated tunnel before sharing the app. The local
+   PostgreSQL and pgAdmin ports are bound to `127.0.0.1` and are not directly
+   reachable from another Mac.
 
 ---
 
