@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db, require_permission
@@ -23,12 +23,16 @@ from app.services.disease import DiseaseService
 router = APIRouter(prefix="/diseases", tags=["diseases"])
 
 
+_CATALOG_CACHE_HEADER = "public, max-age=60, stale-while-revalidate=300"
+
+
 @router.get(
     "",
     response_model=DiseaseListResponse,
     summary="List and search diseases",
 )
 async def list_diseases(
+    response: Response,
     db: Annotated[AsyncSession, Depends(get_db)],
     q: Annotated[str | None, Query(description="Full-text search keyword")] = None,
     category: Annotated[str | None, Query(description="Symptom category code or ID")] = None,
@@ -39,6 +43,10 @@ async def list_diseases(
     locale: Annotated[str, Query(description="Content locale")] = "en",
 ) -> DiseaseListResponse:
     """Search and filter disease candidates with full-text search and pagination."""
+    if published is True:
+        response.headers["Cache-Control"] = _CATALOG_CACHE_HEADER
+    else:
+        response.headers["Cache-Control"] = "private, no-cache"
     service = DiseaseService(db)
     return await service.list_diseases(
         q=q,
@@ -58,12 +66,17 @@ async def list_diseases(
 )
 async def get_disease(
     slug: str,
+    response: Response,
     db: Annotated[AsyncSession, Depends(get_db)],
     locale: Annotated[str, Query(description="Content locale")] = "en",
 ) -> DiseaseDetailResponse:
     """Retrieve full disease details with grouped symptoms, image URL, and English fallback."""
     service = DiseaseService(db)
-    return await service.get_disease(slug=slug, locale=locale)
+    detail = await service.get_disease(slug=slug, locale=locale)
+    response.headers["Cache-Control"] = (
+        _CATALOG_CACHE_HEADER if detail.is_published else "private, no-store"
+    )
+    return detail
 
 
 @router.post(

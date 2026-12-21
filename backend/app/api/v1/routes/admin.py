@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import invalidate_catalog_cache
 from app.core.deps import get_db, require_permission
 from app.core.errors import BadRequestError, NotFoundError
 from app.core.security import token_store
@@ -371,7 +372,8 @@ async def activate_ruleset(
         },
     )
     await db.flush()
-    
+    invalidate_catalog_cache()
+
     return RulesetResponse(
         id=activated_ruleset.id,
         version=activated_ruleset.version,

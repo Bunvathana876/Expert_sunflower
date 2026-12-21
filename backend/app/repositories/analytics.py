@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.diagnosis import DiagnosisSelectedSymptom, DiagnosisSession
@@ -21,6 +21,20 @@ class AnalyticsRepository:
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def get_check_counts(self) -> tuple[int, int]:
+        """Count total diagnosis sessions and today's sessions in a single query."""
+        now = datetime.now(UTC)
+        today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        stmt = select(
+            func.count(DiagnosisSession.id).label("total"),
+            func.coalesce(
+                func.sum(case((DiagnosisSession.created_at >= today_start, 1), else_=0)),
+                0,
+            ).label("today"),
+        )
+        row = (await self.session.execute(stmt)).one()
+        return int(row.total or 0), int(row.today or 0)
 
     async def get_total_checks(self) -> int:
         """Count total diagnosis sessions."""

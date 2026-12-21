@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db, require_permission
@@ -21,16 +21,21 @@ from app.services.symptom import SymptomService
 router = APIRouter(tags=["symptoms"])
 
 
+_CATALOG_CACHE_HEADER = "public, max-age=60, stale-while-revalidate=300"
+
+
 @router.get(
     "/symptom-categories",
     response_model=list[SymptomCategoryResponse],
     summary="List symptom categories",
 )
 async def list_symptom_categories(
+    response: Response,
     db: Annotated[AsyncSession, Depends(get_db)],
     locale: Annotated[str, Query()] = "en",
 ) -> list[SymptomCategoryResponse]:
     """Retrieve all plant anatomy and environmental symptom categories."""
+    response.headers["Cache-Control"] = _CATALOG_CACHE_HEADER
     service = SymptomService(db)
     return await service.list_categories(locale=locale)
 
@@ -41,6 +46,7 @@ async def list_symptom_categories(
     summary="List symptoms grouped by category",
 )
 async def list_symptoms(
+    response: Response,
     db: Annotated[AsyncSession, Depends(get_db)],
     category: Annotated[str | None, Query()] = None,
     locale: Annotated[str, Query()] = "en",
@@ -49,6 +55,7 @@ async def list_symptoms(
 
     Feeds the symptom checker UI.
     """
+    response.headers["Cache-Control"] = _CATALOG_CACHE_HEADER
     service = SymptomService(db)
     return await service.get_grouped_symptoms(category_code=category, locale=locale)
 

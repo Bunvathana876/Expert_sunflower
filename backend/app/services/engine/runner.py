@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Mapping
+from dataclasses import dataclass
 from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
 
+from app.core.cache import catalog_cache, get_catalog_cache_ttl
 from app.core.errors import ConflictError, NotFoundError
 from app.models.auth import User
 from app.models.diagnosis import (
@@ -23,7 +25,6 @@ from app.models.enums import (
     DiagnosisAnswer,
     DiagnosisOutcome,
 )
-from app.models.ruleset import Ruleset
 from app.repositories.diagnosis import DiagnosisRepository
 from app.schemas.diagnosis import (
     AnswerType,
@@ -49,23 +50,33 @@ from app.services.engine.scoring import (
 )
 
 
+@dataclass(frozen=True)
+class _EngineContext:
+    """Immutable, session-free snapshot of active ruleset and published disease rules."""
+
+    ruleset_id: int
+    ruleset_version: str
+    params: EngineParams
+    rules: tuple[DiseaseRule, ...]
+    disease_names: dict[int, str]
+    symptom_codes: dict[int, str]
+
+
 class DiagnosisRunner:
     """Orchestrates diagnosis rule evaluation, evidence building, and database persistence."""
 
     def __init__(self, repository: DiagnosisRepository) -> None:
         self.repository = repository
 
-    async def _load_engine_context(
-        self,
-        locale: str,
-    ) -> tuple[
-        Ruleset,
-        EngineParams,
-        list[DiseaseRule],
-        dict[int, str],
-        dict[int, str],
-    ]:
-        """Fetch active ruleset and all published disease rules in a single batch query."""
+    async def _load_engine_context(self, locale: str) -> _EngineContext:
+        """Fetch active ruleset and published disease rules (with optional production TTL cache)."""
+        ttl = get_catalog_cache_ttl()
+        cache_key = f"diagnosis_engine_ctx:{locale}"
+        if ttl > 0:
+            cached = catalog_cache.get(cache_key)
+            if isinstance(cached, _EngineContext):
+                return cached
+
         ruleset = await self.repository.get_active_ruleset()
         if ruleset is None:
             raise NotFoundError(detail="No active ruleset configured")
@@ -105,15 +116,21 @@ class DiagnosisRunner:
                 )
             )
 
-        return ruleset, params, disease_rules, disease_names, symptom_code_map
+        ctx = _EngineContext(
+            ruleset_id=ruleset.id,
+            ruleset_version=ruleset.version,
+            params=params,
+            rules=tuple(disease_rules),
+            disease_names=disease_names,
+            symptom_codes=symptom_code_map,
+        )
+        if ttl > 0:
+            catalog_cache.set(cache_key, ctx, ttl)
+        return ctx
 
     def _evaluate(
         self,
-        ruleset: Ruleset,
-        params: EngineParams,
-        rules: list[DiseaseRule],
-        disease_names: dict[int, str],
-        symptom_codes: dict[int, str],
+        ctx: _EngineContext,
         answers: Mapping[int, AnswerType],
         locale: str,
     ) -> tuple[
@@ -123,15 +140,15 @@ class DiagnosisRunner:
         str | None,
     ]:
         """Pure evaluation generating ranked results, evidence, and next questions."""
-        ranked_scores = rank(rules, answers, params)
-        rule_map = {r.disease_id: r for r in rules}
+        ranked_scores = rank(ctx.rules, answers, ctx.params)
+        rule_map = {r.disease_id: r for r in ctx.rules}
 
         results: list[DiagnosisResultDTO] = []
         for i, score_item in enumerate(ranked_scores, start=1):
             rule = rule_map[score_item.disease_id]
             explanation = build_evidence(rule, answers)
 
-            disease_name = disease_names.get(
+            disease_name = ctx.disease_names.get(
                 score_item.disease_id,
                 score_item.slug.replace("-", " ").title(),
             )
@@ -139,21 +156,21 @@ class DiagnosisRunner:
             evidence_dto = EvidenceDTO(
                 supporting=[
                     EvidenceSymptomDTO(
-                        symptom=symptom_codes.get(item.symptom_id, str(item.symptom_id)),
+                        symptom=ctx.symptom_codes.get(item.symptom_id, str(item.symptom_id)),
                         weight=item.weight,
                     )
                     for item in explanation.supporting
                 ],
                 against=[
                     EvidenceSymptomDTO(
-                        symptom=symptom_codes.get(item.symptom_id, str(item.symptom_id)),
+                        symptom=ctx.symptom_codes.get(item.symptom_id, str(item.symptom_id)),
                         weight=item.weight,
                     )
                     for item in explanation.against
                 ],
                 missing_key=[
                     EvidenceSymptomDTO(
-                        symptom=symptom_codes.get(item.symptom_id, str(item.symptom_id)),
+                        symptom=ctx.symptom_codes.get(item.symptom_id, str(item.symptom_id)),
                         weight=item.weight,
                     )
                     for item in explanation.missing_key
@@ -174,10 +191,10 @@ class DiagnosisRunner:
                 )
             )
 
-        next_questions_raw = next_best_questions(rules, answers, params, k=3)
+        next_questions_raw = next_best_questions(ctx.rules, answers, ctx.params, k=3)
         next_questions: list[NextQuestionDTO] = [
             NextQuestionDTO(
-                symptom=symptom_codes.get(q.symptom_id, str(q.symptom_id)),
+                symptom=ctx.symptom_codes.get(q.symptom_id, str(q.symptom_id)),
                 information_gain=q.information_gain,
             )
             for q in next_questions_raw
@@ -202,22 +219,16 @@ class DiagnosisRunner:
 
     async def preview(self, req: DiagnosisRequest) -> DiagnosisResponse:
         """Stateless preview evaluation with zero database writes."""
-        ruleset, params, rules, disease_names, symptom_codes = await self._load_engine_context(
-            req.locale
-        )
+        ctx = await self._load_engine_context(req.locale)
         outcome, results, next_questions, feedback_prompt = self._evaluate(
-            ruleset=ruleset,
-            params=params,
-            rules=rules,
-            disease_names=disease_names,
-            symptom_codes=symptom_codes,
+            ctx=ctx,
             answers=req.answers,
             locale=req.locale,
         )
 
         return DiagnosisResponse(
             session_id=None,
-            ruleset_version=ruleset.version,
+            ruleset_version=ctx.ruleset_version,
             outcome=outcome,
             results=results,
             next_best_questions=next_questions,
@@ -240,15 +251,9 @@ class DiagnosisRunner:
             if existing is not None:
                 return await self._replay_session(req, user, session_id, existing)
 
-        ruleset, params, rules, disease_names, symptom_codes = await self._load_engine_context(
-            req.locale
-        )
+        ctx = await self._load_engine_context(req.locale)
         outcome, results, next_questions, feedback_prompt = self._evaluate(
-            ruleset=ruleset,
-            params=params,
-            rules=rules,
-            disease_names=disease_names,
-            symptom_codes=symptom_codes,
+            ctx=ctx,
             answers=req.answers,
             locale=req.locale,
         )
@@ -259,7 +264,7 @@ class DiagnosisRunner:
         session = DiagnosisSession(
             id=session_id,
             user_id=user.id if user else None,
-            ruleset_id=ruleset.id,
+            ruleset_id=ctx.ruleset_id,
             locale=req.locale,
             symptom_count=len(req.answers),
             top_disease_id=top_disease_id,
@@ -305,7 +310,7 @@ class DiagnosisRunner:
 
         return DiagnosisResponse(
             session_id=session.id,
-            ruleset_version=ruleset.version,
+            ruleset_version=ctx.ruleset_version,
             outcome=outcome,
             results=results,
             next_best_questions=next_questions,

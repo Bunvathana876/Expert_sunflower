@@ -105,6 +105,10 @@ class Settings(BaseSettings):
     # ---- Metrics & Operational Security ----
     METRICS_SECRET_KEY: str = ""
 
+    # ---- Performance & Caching ----
+    # Defaults to 60s in production and 0 (disabled) in development/testing.
+    CATALOG_CACHE_TTL_SEC: int | None = None
+
     @field_validator("JWT_SECRET")
     @classmethod
     def validate_jwt_secret_length(cls, v: str) -> str:
@@ -155,6 +159,13 @@ class Settings(BaseSettings):
         if self.COOKIE_SECURE is not None:
             return self.COOKIE_SECURE
         return self.is_production
+
+    @property
+    def catalog_cache_ttl_sec(self) -> int:
+        """In-process catalog/ruleset TTL cache duration (60s in prod, 0 in dev/test)."""
+        if self.CATALOG_CACHE_TTL_SEC is not None:
+            return max(0, self.CATALOG_CACHE_TTL_SEC)
+        return 60 if self.is_production else 0
 
 
 @lru_cache(maxsize=1)

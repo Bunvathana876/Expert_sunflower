@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import invalidate_catalog_cache
 from app.core.config import get_settings
 from app.core.errors import ConflictError, NotFoundError, ValidationFailedError
 from app.models.auth import User
@@ -112,11 +113,9 @@ class DiseaseService:
         if not disease:
             raise NotFoundError(detail=f"Disease with slug '{slug}' not found")
 
-        trans_map = await self.repository.get_translations_for_diseases([disease.id], locale=locale)
-        t = trans_map.get(disease.id, {})
-
-        # Load all translations for inspection
+        # Load all translations once and derive localized fields with English fallback
         all_trans = await self.repository.get_all_disease_translations(disease.id)
+        t: dict[str, str] = {**all_trans.get("en", {}), **all_trans.get(locale, {})}
 
         # Per-field fallback
         name = t.get("name", disease.slug.replace("-", " ").title())
@@ -129,10 +128,14 @@ class DiseaseService:
         if disease.image_media:
             image_url = await self.media_backend.get_url(disease.image_media.storage_key)
 
-        # Symptoms grouped by plant part category
+        # Symptoms grouped by plant part category (scope symptom labels to this disease only)
         categories = await self.symptom_repo.list_categories()
         cat_labels = await self.symptom_repo.get_category_translations(locale=locale)
-        sym_labels = await self.symptom_repo.get_symptom_translations(locale=locale)
+        disease_symptom_ids = [ds.symptom_id for ds in disease.disease_symptoms]
+        sym_labels = await self.symptom_repo.get_symptom_translations(
+            locale=locale,
+            symptom_ids=disease_symptom_ids,
+        )
 
         grouped_map: dict[int, list[DiseaseSymptomGroupedItem]] = {c.id: [] for c in categories}
         for ds in disease.disease_symptoms:
@@ -230,6 +233,7 @@ class DiseaseService:
             entity_id=disease.id,
             diff={"slug": req.slug, "pathogen_type": req.pathogen_type, "name_en": req.name_en},
         )
+        invalidate_catalog_cache()
 
         return await self.get_disease(disease.slug, locale="en")
 
@@ -270,6 +274,7 @@ class DiseaseService:
                 entity_id=disease.id,
                 diff=diff,
             )
+            invalidate_catalog_cache()
 
         return await self.get_disease(disease.slug, locale="en")
 
@@ -299,6 +304,7 @@ class DiseaseService:
         # Delete the disease record
         await self.session.delete(disease)
         await self.session.flush()
+        invalidate_catalog_cache()
 
     async def replace_symptoms(
         self,
@@ -363,6 +369,7 @@ class DiseaseService:
             entity_id=disease.id,
             diff={"symptom_count": len(req.symptoms)},
         )
+        invalidate_catalog_cache()
 
         return await self.get_disease(disease.slug, locale="en")
 
@@ -391,5 +398,6 @@ class DiseaseService:
             entity_id=disease.id,
             diff={"locale": locale, "fields": list(req.fields.keys())},
         )
+        invalidate_catalog_cache()
 
         return await self.get_disease(disease.slug, locale=locale)

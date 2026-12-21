@@ -13,6 +13,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ai.services.action_confirmation import ProposedAction
+from app.core.cache import invalidate_catalog_cache
 from app.core.errors import BadRequestError, ConflictError, NotFoundError
 from app.models.auth import User
 from app.models.disease import Disease, DiseaseSymptom
@@ -52,19 +53,22 @@ class ActionExecutor:
         details = action.details
 
         if action_type == "create_disease":
-            return await self._execute_create_disease(details, db, current_user, audit, locale)
+            result = await self._execute_create_disease(details, db, current_user, audit, locale)
         elif action_type == "update_disease":
-            return await self._execute_update_disease(details, db, current_user, audit, locale)
+            result = await self._execute_update_disease(details, db, current_user, audit, locale)
         elif action_type == "delete_disease":
-            return await self._execute_delete_disease(details, db, current_user, audit, locale)
+            result = await self._execute_delete_disease(details, db, current_user, audit, locale)
         elif action_type == "create_symptom":
-            return await self._execute_create_symptom(details, db, current_user, audit, locale)
+            result = await self._execute_create_symptom(details, db, current_user, audit, locale)
         elif action_type == "update_symptom":
-            return await self._execute_update_symptom(details, db, current_user, audit, locale)
+            result = await self._execute_update_symptom(details, db, current_user, audit, locale)
         elif action_type == "delete_symptom":
-            return await self._execute_delete_symptom(details, db, current_user, audit, locale)
+            result = await self._execute_delete_symptom(details, db, current_user, audit, locale)
         else:
             raise BadRequestError(detail=f"Unknown action type: {action_type}")
+
+        invalidate_catalog_cache()
+        return result
 
     async def _execute_create_disease(
         self,

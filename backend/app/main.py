@@ -23,6 +23,7 @@ import structlog
 from fastapi import Depends, FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
@@ -95,7 +96,8 @@ def create_app() -> FastAPI:
         openapi_url=None if settings.is_production else "/openapi.json",
     )
 
-    # --- Security headers & Request-id correlation ---
+    # --- Response compression, security headers & request-id correlation ---
+    application.add_middleware(GZipMiddleware, minimum_size=500)
     application.add_middleware(SecurityHeadersMiddleware)
     application.add_middleware(RequestIdMiddleware)
 
