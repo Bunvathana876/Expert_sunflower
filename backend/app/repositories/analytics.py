@@ -75,15 +75,22 @@ class AnalyticsRepository:
 
         symptom_ids = [r.symptom_id for r in rows]
 
-        # Fetch label translations
-        t_stmt = select(Translation.entity_id, Translation.value).where(
+        # Fetch label translations with deterministic English fallback
+        t_stmt = select(Translation.entity_id, Translation.locale, Translation.value).where(
             Translation.entity_type == "symptom",
             Translation.entity_id.in_(symptom_ids),
             Translation.field == "label",
             Translation.locale.in_([locale, "en"]),
         )
         t_res = await self.session.execute(t_stmt)
-        labels = {r.entity_id: r.value for r in t_res.all()}
+        t_rows = t_res.all()
+        labels: dict[int, str] = {}
+        for tr in t_rows:
+            if tr.locale == "en":
+                labels[tr.entity_id] = tr.value
+        for tr in t_rows:
+            if tr.locale == locale:
+                labels[tr.entity_id] = tr.value
 
         output = []
         for r in rows:

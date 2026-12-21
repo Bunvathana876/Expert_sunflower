@@ -14,6 +14,7 @@ from app.models.disease import Disease
 from app.models.enums import PathogenType
 from app.models.translation import Translation
 from app.repositories.disease import DiseaseRepository
+from app.repositories.media import MediaRepository
 from app.repositories.symptom import SymptomRepository
 from app.schemas.content import (
     DiseaseCreateRequest,
@@ -37,10 +38,21 @@ class DiseaseService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repository = DiseaseRepository(session)
+        self.media_repo = MediaRepository(session)
         self.symptom_repo = SymptomRepository(session)
         self.audit = AuditService(session)
         self.settings = get_settings()
         self.media_backend: MediaBackend = self._get_media_backend()
+
+    async def _validate_media_id(self, media_id: int | None) -> None:
+        if media_id is None:
+            return
+        media = await self.media_repo.get_by_id(media_id)
+        if media is None:
+            raise ValidationFailedError(
+                detail="Invalid image media ID",
+                errors=[{"field": "image_media_id", "message": f"Media {media_id} not found"}],
+            )
 
     def _get_media_backend(self) -> MediaBackend:
         if self.settings.MEDIA_BACKEND == "s3":
@@ -187,6 +199,8 @@ class DiseaseService:
         if existing:
             raise ConflictError(detail=f"Disease with slug '{req.slug}' already exists")
 
+        await self._validate_media_id(req.image_media_id)
+
         disease = Disease(
             slug=req.slug,
             pathogen_type=req.pathogen_type,
@@ -249,6 +263,7 @@ class DiseaseService:
             disease.pathogen_type = req.pathogen_type
 
         if req.image_media_id is not None and req.image_media_id != disease.image_media_id:
+            await self._validate_media_id(req.image_media_id)
             diff["image_media_id"] = {"old": disease.image_media_id, "new": req.image_media_id}
             disease.image_media_id = req.image_media_id
 

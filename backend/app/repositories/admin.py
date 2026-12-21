@@ -86,12 +86,15 @@ class AdminRepository:
         is_active: bool | None = None,
     ) -> User:
         """Update user role and active state."""
+        role_changed = role_id is not None and role_id != user.role_id
         if role_id is not None:
             user.role_id = role_id
         if is_active is not None:
             user.is_active = is_active
 
         await self.session.flush()
+        if role_changed:
+            await self.session.refresh(user, attribute_names=["role"])
         return user
 
     # -----------------------------------------------------------------------
@@ -131,4 +134,5 @@ class AdminRepository:
         target.published_by_id = user_id
 
         await self.session.flush()
+        await self.session.refresh(target, attribute_names=["published_by"])
         return target

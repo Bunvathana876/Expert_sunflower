@@ -74,13 +74,18 @@ class DiseaseRepository:
 
         # Category filter (diseases with at least one symptom in category)
         if category:
+            category_clean = category.strip()
+            category_cond = (
+                (SymptomCategory.code == category_clean)
+                | (SymptomCategory.id == int(category_clean))
+                if category_clean.isdigit()
+                else SymptomCategory.code == category_clean
+            )
             cat_subquery = (
                 select(DiseaseSymptom.disease_id)
                 .join(Symptom, DiseaseSymptom.symptom_id == Symptom.id)
                 .join(SymptomCategory, Symptom.category_id == SymptomCategory.id)
-                .where(
-                    (SymptomCategory.code == category) | (SymptomCategory.id.cast(str) == category)
-                )
+                .where(category_cond)
             )
             stmt = stmt.where(Disease.id.in_(cat_subquery))
             count_stmt = count_stmt.where(Disease.id.in_(cat_subquery))

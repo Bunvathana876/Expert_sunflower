@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,8 +39,8 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 async def list_users(
     current_user: Annotated[User, Depends(require_permission("user:manage"))],
     db: Annotated[AsyncSession, Depends(get_db)],
-    page: int = 1,
-    size: int = 20,
+    page: Annotated[int, Query(ge=1)] = 1,
+    size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> PaginatedUsersResponse:
     """List all user accounts with pagination (admin only)."""
     repo = AdminRepository(db)

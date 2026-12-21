@@ -352,14 +352,27 @@ class DiagnosisRunner:
             size=size,
         )
 
+        top_disease_ids = [s.top_disease.id for s in sessions if s.top_disease is not None]
+        session_locales = [s.locale for s in sessions]
+        localized_names = await self.repository.get_disease_names_by_ids(
+            top_disease_ids,
+            session_locales,
+        )
+
         items: list[DiagnosisSessionSummaryDTO] = []
         for s in sessions:
             top_ref = None
             if s.top_disease:
+                fallback_name = s.top_disease.slug.replace("-", " ").title()
+                display_name = (
+                    localized_names.get((s.top_disease.id, s.locale))
+                    or localized_names.get((s.top_disease.id, "en"))
+                    or fallback_name
+                )
                 top_ref = DiseaseRef(
                     id=s.top_disease.id,
                     slug=s.top_disease.slug,
-                    name=s.top_disease.slug.replace("-", " ").title(),
+                    name=display_name,
                 )
 
             items.append(
