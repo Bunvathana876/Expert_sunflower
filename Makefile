@@ -13,9 +13,9 @@ cleanup-expired:         ; docker compose exec -T api python -m scripts.cleanup_
 cleanup-expired-dry-run: ; docker compose exec -T api python -m scripts.cleanup_expired --dry-run --json
 backup-db:     ; ./scripts/backup_postgres.sh
 verify-backup: ; ./scripts/verify_backup.sh --latest
-prod-config:   ; docker compose -f docker-compose.prod.yml config -q
-caddy-config:  ; docker compose -f docker-compose.prod.yml -f docker-compose.caddy.yml config -q
+prod-config:   ; docker compose --env-file $${ENV_FILE:-.env.prod.example} -f docker-compose.prod.yml config -q
+caddy-config:  ; docker compose --env-file $${ENV_FILE:-.env.prod.example} -f docker-compose.prod.yml -f docker-compose.caddy.yml config -q
 test:          ; docker compose exec api pytest -q && cd frontend && npm run test -- --run
 test-e2e:      ; ./scripts/run_e2e_isolated.sh
-lint:          ; docker compose exec api ruff check . && cd frontend && npm run lint
+lint:          ; docker compose exec api ruff check . && docker compose exec api mypy app ai && cd frontend && npm run lint
 gen-api:       ; cd frontend && npm run gen:api

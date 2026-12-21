@@ -71,6 +71,10 @@ jobs:
         working-directory: backend
         run: ruff check .
 
+      - name: Run Mypy strict type check
+        working-directory: backend
+        run: mypy app ai
+
       - name: Verify Alembic upgrade, downgrade & re-upgrade on PostgreSQL 16
         working-directory: backend
         run: |
