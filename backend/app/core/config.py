@@ -43,6 +43,16 @@ class Settings(BaseSettings):
     MEDIA_ROOT: str = "/var/lib/sunflower/media"
     MEDIA_PUBLIC_URL: str = "http://localhost:8000/media"
     MEDIA_MAX_BYTES: int = 5_242_880  # 5 MB
+    # S3 / Cloudflare R2 / MinIO (used when MEDIA_BACKEND=s3)
+    S3_BUCKET: str = ""
+    S3_REGION: str = "auto"
+    S3_ENDPOINT_URL: str = ""
+    S3_ACCESS_KEY_ID: str = ""
+    S3_SECRET_ACCESS_KEY: str = ""
+    # Supabase Storage (used when MEDIA_BACKEND=supabase)
+    SUPABASE_URL: str = ""
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
+    SUPABASE_STORAGE_BUCKET: str = "sunflower-media"
 
     # ---- Seed admin (ADMIN_PASSWORD defaults to empty; required when running seed script) ----
     ADMIN_EMAIL: str = "admin@example.com"

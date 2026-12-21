@@ -18,7 +18,7 @@ build/
 .env.*
 .env*.local
 !.env.example
-media/
+/media/
 *.sqlite
 *.sqlite3
 *.db

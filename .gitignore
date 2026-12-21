@@ -98,8 +98,8 @@ blob-report/
 playwright/.cache/
 
 # ---- Media, Backups & Local Data ----
-backend/media/
-media/
+/backend/media/
+/media/
 uploads/
 backups/
 docs/design-packs/

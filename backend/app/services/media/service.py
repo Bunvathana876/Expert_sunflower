@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import io
 import uuid
 from typing import ClassVar
@@ -14,7 +16,36 @@ from app.core.errors import ValidationFailedError
 from app.models.auth import User
 from app.repositories.media import MediaRepository
 from app.schemas.content import MediaResponse
-from app.services.media.storage import LocalDiskBackend, MediaBackend, S3MediaBackend
+from app.services.media.storage import MediaBackend, build_media_backend
+
+# Guard against decompression bombs (~25 megapixels max for field photos)
+MAX_IMAGE_PIXELS = 25_000_000
+
+
+def _sanitize_and_thumbnail(raw_bytes: bytes, pil_format: str) -> tuple[int, int, bytes, bytes]:
+    """Decode image, strip EXIF, and create 300x300 thumbnail in a worker thread."""
+    with Image.open(io.BytesIO(raw_bytes)) as image:
+        width, height = image.size
+        if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
+            raise ValueError("Image dimensions exceed maximum allowed pixel limit")
+
+        image.load()
+
+        clean_img: Image.Image = image
+        if pil_format == "JPEG" and image.mode in ("RGBA", "P", "LA"):
+            clean_img = image.convert("RGB")
+
+        clean_buf = io.BytesIO()
+        clean_img.save(clean_buf, format=pil_format)
+        clean_bytes = clean_buf.getvalue()
+
+        thumb_img = clean_img.copy()
+        thumb_img.thumbnail((300, 300))
+        thumb_buf = io.BytesIO()
+        thumb_img.save(thumb_buf, format=pil_format)
+        thumb_bytes = thumb_buf.getvalue()
+
+    return width, height, clean_bytes, thumb_bytes
 
 
 class MediaService:
@@ -26,23 +57,15 @@ class MediaService:
     RIFF_HEADER: ClassVar[bytes] = b"RIFF"
     WEBP_SIGNATURE: ClassVar[bytes] = b"WEBP"
 
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        backend: MediaBackend | None = None,
+    ) -> None:
         self.session = session
         self.repository = MediaRepository(session)
         self.settings = get_settings()
-        self.backend: MediaBackend = self._get_storage_backend()
-
-    def _get_storage_backend(self) -> MediaBackend:
-        if self.settings.MEDIA_BACKEND == "s3":
-            return S3MediaBackend(
-                bucket_name="sunflower-media",
-                region="ap-southeast-1",
-                public_cdn_url=self.settings.MEDIA_PUBLIC_URL,
-            )
-        return LocalDiskBackend(
-            root_dir=self.settings.MEDIA_ROOT,
-            public_base_url=self.settings.MEDIA_PUBLIC_URL,
-        )
+        self.backend: MediaBackend = backend or build_media_backend(self.settings)
 
     def _detect_mime_and_format(self, data: bytes) -> tuple[str, str, str]:
         """Detect MIME type, file extension, and PIL format from magic bytes.
@@ -81,57 +104,45 @@ class MediaService:
         filename: str | None,
         user: User | None,
     ) -> MediaResponse:
-        """Validate, strip EXIF, generate thumbnail, persist to disk/object storage,
-        and record DB entity.
-        """
+        """Validate, strip EXIF, generate thumbnail, persist to storage, and record DB entity."""
         if len(raw_bytes) > self.settings.MEDIA_MAX_BYTES:
             max_bytes = self.settings.MEDIA_MAX_BYTES
             raise ValidationFailedError(
                 detail=f"File exceeds maximum allowed size of {max_bytes} bytes",
-                errors=[{"field": "file", "message": "File size exceeds 5MB limit"}],
+                errors=[{"field": "file", "message": "File size exceeds maximum allowed limit"}],
             )
 
         mime_type, ext, pil_format = self._detect_mime_and_format(raw_bytes)
 
         try:
-            image = Image.open(io.BytesIO(raw_bytes))
-            image.load()
+            width, height, clean_bytes, thumb_bytes = await asyncio.to_thread(
+                _sanitize_and_thumbnail,
+                raw_bytes,
+                pil_format,
+            )
+        except (Image.DecompressionBombError, ValueError) as exc:
+            raise ValidationFailedError(
+                detail="Image dimensions exceed safe limits or payload is invalid",
+                errors=[{"field": "file", "message": str(exc)}],
+            ) from exc
         except Exception as exc:
             raise ValidationFailedError(
                 detail="Corrupted or unreadable image payload",
                 errors=[{"field": "file", "message": "Image decoder failed"}],
             ) from exc
 
-        width, height = image.size
-
-        # Strip EXIF by recreating clean image data
-        clean_buf = io.BytesIO()
-        # Convert RGBA to RGB for JPEG if necessary
-        clean_img: Image.Image = image
-        if pil_format == "JPEG" and image.mode in ("RGBA", "P"):
-            clean_img = image.convert("RGB")
-
-        # Save without any EXIF dictionary
-        clean_img.save(clean_buf, format=pil_format)
-        clean_bytes = clean_buf.getvalue()
-
-        # Generate thumbnail (max 300x300, keeping aspect ratio)
-        thumb_img = clean_img.copy()
-        thumb_img.thumbnail((300, 300))
-        thumb_buf = io.BytesIO()
-        thumb_img.save(thumb_buf, format=pil_format)
-        thumb_bytes = thumb_buf.getvalue()
-
-        # Build unique storage keys
         unique_id = uuid.uuid4().hex
         main_key = f"{unique_id}.{ext}"
         thumb_key = f"{unique_id}_thumb.{ext}"
 
-        # Store files
         main_url = await self.backend.save(main_key, clean_bytes, mime_type)
-        await self.backend.save(thumb_key, thumb_bytes, mime_type)
+        try:
+            await self.backend.save(thumb_key, thumb_bytes, mime_type)
+        except Exception:
+            with contextlib.suppress(Exception):
+                await self.backend.delete(main_key)
+            raise
 
-        # Database record
         media = await self.repository.create(
             storage_key=main_key,
             mime_type=mime_type,

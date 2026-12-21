@@ -29,7 +29,7 @@ from app.schemas.content import (
     SymptomCategoryResponse,
 )
 from app.services.audit import AuditService
-from app.services.media.storage import LocalDiskBackend, MediaBackend, S3MediaBackend
+from app.services.media.storage import MediaBackend, build_media_backend
 
 
 class DiseaseService:
@@ -42,7 +42,7 @@ class DiseaseService:
         self.symptom_repo = SymptomRepository(session)
         self.audit = AuditService(session)
         self.settings = get_settings()
-        self.media_backend: MediaBackend = self._get_media_backend()
+        self.media_backend: MediaBackend = build_media_backend(self.settings)
 
     async def _validate_media_id(self, media_id: int | None) -> None:
         if media_id is None:
@@ -53,18 +53,6 @@ class DiseaseService:
                 detail="Invalid image media ID",
                 errors=[{"field": "image_media_id", "message": f"Media {media_id} not found"}],
             )
-
-    def _get_media_backend(self) -> MediaBackend:
-        if self.settings.MEDIA_BACKEND == "s3":
-            return S3MediaBackend(
-                bucket_name="sunflower-media",
-                region="ap-southeast-1",
-                public_cdn_url=self.settings.MEDIA_PUBLIC_URL,
-            )
-        return LocalDiskBackend(
-            root_dir=self.settings.MEDIA_ROOT,
-            public_base_url=self.settings.MEDIA_PUBLIC_URL,
-        )
 
     async def list_diseases(
         self,

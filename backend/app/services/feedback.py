@@ -21,6 +21,7 @@ from app.schemas.feedback import (
     FeedbackListResponse,
     FeedbackStatusUpdateRequest,
 )
+from app.services.media.storage import MediaBackend, build_media_backend
 
 
 class FeedbackService:
@@ -29,6 +30,7 @@ class FeedbackService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repo = FeedbackRepository(session)
+        self.media_backend: MediaBackend = build_media_backend(get_settings())
 
     async def create_feedback(
         self,
@@ -77,7 +79,7 @@ class FeedbackService:
             diagnosis_session_id=session_uuid,
         )
         loaded = await self.repo.get_by_id(feedback.id)
-        return self._to_item(loaded or feedback)
+        return await self._to_item(loaded or feedback)
 
     async def list_feedback(
         self,
@@ -102,8 +104,9 @@ class FeedbackService:
             size=size,
         )
 
+        serialized = [await self._to_item(f) for f in items]
         return FeedbackListResponse(
-            items=[self._to_item(f) for f in items],
+            items=serialized,
             total=total,
             page=page,
             size=size,
@@ -125,14 +128,17 @@ class FeedbackService:
             raise ValidationFailedError(detail=f"Invalid status: {req.status}") from exc
 
         updated = await self.repo.update_status(feedback, new_status)
-        return self._to_item(updated)
+        return await self._to_item(updated)
 
-    @staticmethod
-    def _to_item(feedback: Feedback) -> FeedbackItem:
+    async def _to_item(self, feedback: Feedback) -> FeedbackItem:
         session_id_str = (
             str(feedback.diagnosis_session_id) if feedback.diagnosis_session_id else None
         )
-        media_base = get_settings().MEDIA_PUBLIC_URL.rstrip("/")
+        media_url = (
+            await self.media_backend.get_url(feedback.media.storage_key)
+            if feedback.media
+            else None
+        )
         return FeedbackItem(
             id=feedback.id,
             subject=feedback.subject,
@@ -142,5 +148,5 @@ class FeedbackService:
             user_id=feedback.user_id,
             user_name=feedback.user.username if feedback.user else None,
             diagnosis_session_id=session_id_str,
-            media_url=f"{media_base}/{feedback.media.storage_key}" if feedback.media else None,
+            media_url=media_url,
         )
