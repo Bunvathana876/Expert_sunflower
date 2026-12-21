@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import QueuePool
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 
 log = structlog.get_logger(__name__)
 
@@ -70,10 +70,8 @@ def prepare_async_database_url_and_args(raw_url: str) -> tuple[str, dict[str, An
         else (sslrootcert_val[0] if sslrootcert_val else None)
     )
 
-    is_pooler = (
-        "pooler" in (url.host or "").lower()
-        or query.pop("pgbouncer", None) in ("true", "1")
-    )
+    pgbouncer_flag = query.pop("pgbouncer", None)
+    is_pooler = "pooler" in (url.host or "").lower() or pgbouncer_flag in ("true", "1")
 
     if is_asyncpg:
         # asyncpg does not accept sslmode query parameter; convert to SSLContext / boolean
@@ -117,13 +115,64 @@ def prepare_async_database_url_and_args(raw_url: str) -> tuple[str, dict[str, An
     return clean_url, connect_args
 
 
+def prepare_sync_database_url_and_args(raw_url: str) -> tuple[str, dict[str, Any]]:
+    """Normalize a database URL for synchronous Alembic migrations (psycopg v3).
+
+    Strips PgBouncer flags unsupported by libpq and disables server-side prepared
+    statements automatically when connecting through Supabase / PgBouncer poolers.
+    """
+    if not raw_url:
+        return raw_url, {}
+    if raw_url.startswith("sqlite"):
+        return raw_url, {}
+
+    normalized = raw_url
+    if normalized.startswith("postgres://"):
+        normalized = "postgresql://" + normalized[len("postgres://") :]
+
+    url = make_url(normalized).set(drivername="postgresql+psycopg")
+    query = dict(url.query)
+    pgbouncer_flag = query.pop("pgbouncer", None)
+    is_pooler = "pooler" in (url.host or "").lower() or pgbouncer_flag in ("true", "1")
+
+    connect_args: dict[str, Any] = {}
+    if is_pooler:
+        connect_args["prepare_threshold"] = None
+
+    clean_url = url.set(query=query).render_as_string(hide_password=False)
+    return clean_url, connect_args
+
+
+def build_async_engine_kwargs(
+    engine_url: str,
+    base_connect_args: dict[str, Any],
+    settings: Settings,
+) -> dict[str, Any]:
+    """Assemble tuned SQLAlchemy async engine kwargs for PostgreSQL or SQLite."""
+    kwargs: dict[str, Any] = {
+        "pool_pre_ping": True,
+        "echo": not settings.is_production,
+    }
+    merged_connect_args = dict(base_connect_args)
+
+    if not engine_url.startswith("sqlite"):
+        kwargs["pool_size"] = max(1, settings.DB_POOL_SIZE)
+        kwargs["max_overflow"] = max(0, settings.DB_MAX_OVERFLOW)
+        kwargs["pool_recycle"] = max(30, settings.DB_POOL_RECYCLE)
+        kwargs["pool_timeout"] = max(5, settings.DB_POOL_TIMEOUT)
+        if "asyncpg" in engine_url:
+            merged_connect_args.setdefault("timeout", max(2, settings.DB_CONNECT_TIMEOUT))
+            merged_connect_args.setdefault("command_timeout", max(5, settings.DB_COMMAND_TIMEOUT))
+
+    kwargs["connect_args"] = merged_connect_args
+    return kwargs
+
+
 _engine_url, connect_args = prepare_async_database_url_and_args(_settings.DATABASE_URL)
 
 engine: AsyncEngine = create_async_engine(
     _engine_url,
-    pool_pre_ping=True,
-    echo=not _settings.is_production,
-    connect_args=connect_args,
+    **build_async_engine_kwargs(_engine_url, connect_args, _settings),
 )
 
 async_session_factory: async_sessionmaker[AsyncSession] = async_sessionmaker(

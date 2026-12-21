@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import os
 from logging.config import fileConfig
+from typing import Any
 
 from sqlalchemy import engine_from_config, pool
 
 import app.models  # noqa: F401
 from alembic import context
 from app.db.base import Base
+from app.db.session import prepare_sync_database_url_and_args
 
 # ---------------------------------------------------------------------------
 # Alembic Config object — gives access to values in alembic.ini
@@ -34,7 +36,7 @@ target_metadata = Base.metadata
 # ---------------------------------------------------------------------------
 
 
-def _get_url() -> str:
+def _get_url_and_connect_args() -> tuple[str, dict[str, Any]]:
     url = os.environ.get("ALEMBIC_DATABASE_URL", "")
     if not url:
         from app.core.config import get_settings
@@ -45,20 +47,18 @@ def _get_url() -> str:
         # Fall back to deriving sync psycopg URL from DATABASE_URL
         from app.core.config import get_settings
 
-        db_url = get_settings().DATABASE_URL
-        if db_url:
-            from sqlalchemy.engine import make_url
-
-            if db_url.startswith("postgres://"):
-                db_url = "postgresql://" + db_url[len("postgres://") :]
-            u = make_url(db_url)
-            url = u.set(drivername="postgresql+psycopg").render_as_string(hide_password=False)
+        url = get_settings().DATABASE_URL
 
     if not url:
         raise RuntimeError(
             "Neither ALEMBIC_DATABASE_URL nor DATABASE_URL is set. "
             "Please provide a database connection string in your environment."
         )
+    return prepare_sync_database_url_and_args(url)
+
+
+def _get_url() -> str:
+    url, _ = _get_url_and_connect_args()
     return url
 
 
@@ -88,13 +88,15 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     # Override the sqlalchemy.url from the environment.
+    url, connect_args = _get_url_and_connect_args()
     configuration = config.get_section(config.config_ini_section) or {}
-    configuration["sqlalchemy.url"] = _get_url()
+    configuration["sqlalchemy.url"] = url
 
     connectable = engine_from_config(
         configuration,
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=connect_args,
     )
 
     with connectable.connect() as connection:

@@ -19,7 +19,7 @@
 ## Phase 0 — Immediate Housekeeping (Do First)
 
 ### 0.1 Sync Git Branch & Clean Up Local Diffs
-- [ ] Pull/rebase the 7 commits behind `origin/fix/jwt-secret-setup` and review the uncommitted `Makefile` change (`prod-config` / `caddy-config`).
+- [x] Pull/rebase the 7 commits behind `origin/fix/jwt-secret-setup` and review the uncommitted `Makefile` change (`prod-config` / `caddy-config`).
   - **Why:** Prevents merge conflicts before starting new updates.
   - **Files:** `Makefile`
   - **Steps:**
@@ -28,7 +28,7 @@
     3. Verify tests pass locally (`make test`).
 
 ### 0.2 Clean Up Leftover Review & Build Artifacts
-- [ ] Archive or remove `backend/weights_to_review.csv` if agronomic weight calibration for ruleset `2026.09.1` is complete.
+- [x] Archive or remove `backend/weights_to_review.csv` if agronomic weight calibration for ruleset `2026.09.1` is complete.
   - **Why:** Keeps the backend root clean and avoids confusion over whether the CSV is used at runtime.
   - **Files:** `backend/weights_to_review.csv`
   - **Steps:**
@@ -40,7 +40,7 @@
 ## Phase 1 — Production Reliability & Cloud Deployment Hardening
 
 ### 1.1 Replace Ephemeral Local Media Storage with Cloud Object Storage
-- [ ] Implement `S3MediaBackend` (Cloudflare R2, AWS S3, or Supabase Storage) to replace local disk uploads in production.
+- [x] Implement `S3MediaBackend` (Cloudflare R2, AWS S3, or Supabase Storage) to replace local disk uploads in production.
   - **Why:** `render.yaml` currently sets `MEDIA_BACKEND: local` (`/var/lib/sunflower/media`) without a persistent disk, and `S3MediaBackend` in `backend/app/services/media/storage.py` raises `NotImplementedError`. Uploaded disease/symptom images are wiped on every cloud redeploy or container restart.
   - **Files:** `backend/app/services/media/storage.py`, `backend/app/services/media/service.py`, `backend/app/core/config.py`, `render.yaml`, `.env.prod.example`
   - **Steps:**
@@ -51,7 +51,7 @@
     5. Add unit tests mocking the storage backend and verify upload + delete end-to-end.
 
 ### 1.2 Harden `render.yaml` for Zero-Downtime Cloud Deploys
-- [ ] Upgrade Render health check, migration hook, and production security env vars.
+- [x] Upgrade Render health check, migration hook, and production security env vars.
   - **Why:** `render.yaml` currently uses `healthCheckPath: /health/live` (process-only) instead of `/health/ready` (DB + Alembic check), has no automatic migration command on deploy, and sets `RATE_LIMIT_FAIL_CLOSED: "false"`.
   - **Files:** `render.yaml`
   - **Steps:**
@@ -81,7 +81,7 @@
 ## Phase 2 — CI/CD, Code Quality & Test Coverage
 
 ### 2.1 Enforce `mypy` Strict Type Checking in CI
-- [ ] Add `mypy` to the `backend` job in `.github/workflows/ci.yml`.
+- [x] Add `mypy` to the `backend` job in `.github/workflows/ci.yml`.
   - **Why:** `backend/pyproject.toml` already configures `mypy` with `strict = true`, but `.github/workflows/ci.yml` only runs `ruff check .`. Without CI enforcement, type errors can silently creep back in.
   - **Files:** `.github/workflows/ci.yml`, `Makefile`
   - **Steps:**

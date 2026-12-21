@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import contextlib
 import hmac
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -42,7 +44,7 @@ from app.core.errors import (
 from app.core.logging import RequestIdMiddleware, configure_logging
 from app.core.rate_limit import get_client_ip, is_trusted_ip
 from app.core.security_headers import SecurityHeadersMiddleware
-from app.db.session import get_pool_status
+from app.db.session import engine, get_pool_status
 
 log = structlog.get_logger(__name__)
 
@@ -84,6 +86,13 @@ async def _inspect_db_and_migration(
     return "up", "mismatch"
 
 
+@asynccontextmanager
+async def _lifespan(_application: FastAPI) -> AsyncIterator[None]:
+    """Manage startup/shutdown resources cleanly for zero-downtime cloud deploys."""
+    yield
+    await engine.dispose()
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings)
@@ -91,6 +100,7 @@ def create_app() -> FastAPI:
     application = FastAPI(
         title="Sunflower Diagnosis API",
         version=APP_VERSION,
+        lifespan=_lifespan,
         docs_url=None if settings.is_production else "/docs",
         redoc_url=None if settings.is_production else "/redoc",
         openapi_url=None if settings.is_production else "/openapi.json",
@@ -240,17 +250,18 @@ def create_app() -> FastAPI:
             "rate_limiting_enabled": settings.RATE_LIMIT_ENABLED,
         }
 
-    # --- Static media files (when local backend) ---
-    try:
-        media_path = Path(settings.MEDIA_ROOT)
-        media_path.mkdir(parents=True, exist_ok=True)
-        application.mount(
-            "/media",
-            StaticFiles(directory=settings.MEDIA_ROOT, check_dir=False),
-            name="media",
-        )
-    except OSError as exc:
-        log.warning("media.mount_skipped", error_type=type(exc).__name__)
+    # --- Static media files (only when local disk backend is active) ---
+    if settings.MEDIA_BACKEND.strip().lower() == "local":
+        try:
+            media_path = Path(settings.MEDIA_ROOT)
+            media_path.mkdir(parents=True, exist_ok=True)
+            application.mount(
+                "/media",
+                StaticFiles(directory=settings.MEDIA_ROOT, check_dir=False),
+                name="media",
+            )
+        except OSError as exc:
+            log.warning("media.mount_skipped", error_type=type(exc).__name__)
 
     # --- API v1 router ---
     from app.api.v1 import router as api_v1_router
