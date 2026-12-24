@@ -45,10 +45,10 @@ An intelligent, bilingual (**English & Khmer ភាសាខ្មែរ**) agri
 
 ### 👨‍🌾 For Growers & Field Officers
 - 🌿 **Sunflower Studio UI Theme**: Clean, responsive aesthetic featuring forest-green and sunflower-gold palettes, mobile-optimized navigation, and direct plant-part diagnosis shortcuts.
-- 🔍 **Interactive Diagnostic Wizard (`/checker`)**: Multi-step symptom selector organized by plant anatomy (leaves, stems, flower heads, roots, and whole plant) with instant candidate disease scoring.
+- 🔍 **Interactive Diagnostic Wizard (`/check`)**: Multi-step symptom selector organized by plant anatomy (leaves, stems, flower heads, roots, and whole plant) with instant candidate disease scoring.
 - 📓 **Field Journal (`/journal`)**: Log field observations with severity ratings, follow-up scheduling, search/filter controls, and CSV data export.
 - 📶 **Offline-First Progressive Web App (PWA)**: Service Workers and an IndexedDB queue sync account-owned diagnoses when connectivity returns. Diagnoses saved without an account require confirmation before syncing.
-- 📄 **Downloadable & Shareable PDF Diagnostic Report (`/result`)**: Export clean branded diagnostic scorecards as high-resolution PDFs (`jspdf` + `html2canvas`) or share directly via the native Web Share API.
+- 📄 **Downloadable & Shareable PDF Diagnostic Report (`/check/:sessionId`)**: Export clean branded diagnostic scorecards as high-resolution PDFs (`jspdf` + `html2canvas`) or share directly via the native Web Share API.
 - 🔬 **Side-by-Side Disease Comparison Tool (`/diseases/compare`)**: Compare 2–3 diseases simultaneously to distinguish lookalike symptoms (e.g. Downy Mildew vs Powdery Mildew) and verify chemical/fungicide compatibility.
 - 🧭 **Rule-Based Diagnosis**: Symptom selection produces scored disease candidates with matched and missing evidence, descriptions, treatment, and prevention from the knowledge base. Catalog photos can be uploaded, but are not automatically analyzed.
 - 🌐 **Full Bilingual Support (English & Khmer ភាសាខ្មែរ)**: Localized agronomic terminology, symptom definitions, disease descriptions, and management protocols.
@@ -67,10 +67,12 @@ An intelligent, bilingual (**English & Khmer ភាសាខ្មែរ**) agri
 
 ### 🛡️ For Administrators & DevOps
 - 👥 **Role-Based Access Control (RBAC)**: 3 core roles (`grower`, `agronomist`, `admin`), 19 atomic permissions, and 40 role-permission mappings.
-- ☁️ **Cloud Database & Managed Pooler Support**: Native support for **Supabase PostgreSQL 17** (and transaction poolers like PgBouncer) with automatic URL normalization, SSLContext configuration, and prepared statement handling.
+- ⚡ **High-Speed Production Backend**: GZip response compression, production TTL caching for public stats/catalog/rulesets (`CATALOG_CACHE_TTL_SEC=60` with instant write invalidation), HTTP `Cache-Control` headers, consolidated SQL queries, and multi-worker Uvicorn (`WEB_CONCURRENCY=2`).
+- 🖼️ **Pluggable Cloud Media Storage & Safe Uploads**: Supports `local` disk, **Supabase Storage**, and **S3-compatible object storage** (AWS S3, Cloudflare R2, MinIO) via AWS SigV4, with 64 KB bounded upload streaming, magic-byte validation, EXIF stripping, and off-event-loop Pillow processing.
+- ☁️ **Cloud Database & Managed Pooler Support**: Native support for **Supabase PostgreSQL 17** and PgBouncer transaction poolers with automatic URL normalization, `pgbouncer=true` stripping, SSLContext setup, tuned connection pools (`DB_POOL_RECYCLE=300`), graceful shutdown engine disposal, and pooler-safe Alembic migrations (`preDeployCommand: alembic upgrade head`).
 - 🗄️ **pgAdmin 4 Web Console**: Embedded database management tool at `http://localhost:5050` when using Docker Compose.
-- 🔒 **Enterprise-Grade Security**: Argon2id password hashing, JWT access tokens, HttpOnly refresh token rotation family, PostgreSQL advisory-lock rate limiting, CSRF tokens, and structured audit logs.
-- 🚦 **Automated CI/CD Pipeline**: Multi-job GitHub Actions workflow executing backend linting (Ruff), database migration round-trips, pytest test suites, frontend type checks, Vitest unit tests, Playwright E2E browser tests, vulnerability audits, and Docker production builds.
+- 🔒 **Enterprise-Grade Security**: Argon2id password hashing, JWT access tokens, HttpOnly refresh token rotation family, PostgreSQL advisory-lock rate limiting, CSRF tokens, sanitized `application/problem+json` error handling, and structured audit logs.
+- 🚦 **Automated CI/CD Pipeline**: Multi-job GitHub Actions workflow executing backend linting (Ruff), strict type checking (`mypy app ai`), database migration round-trips, pytest test suites, frontend ESLint/TypeScript/Vitest checks, Playwright E2E browser tests, vulnerability audits, and Docker production builds.
 
 ---
 
@@ -86,22 +88,26 @@ graph TD
     end
 
     subgraph Server["Backend API (Port 8000)"]
-        API["FastAPI (Python 3.12)"]
+        API["FastAPI + GZip + Multi-Worker Uvicorn (Python 3.12)"]
+        Cache["In-Process TTL Catalog & Ruleset Cache"]
         Engine["Agronomic Diagnosis Engine (Ruleset 2026.09.1)"]
         Auth["Argon2id + JWT + Token Families"]
-        ORM["SQLAlchemy 2.0 Async (Asyncpg / Psycopg 3)"]
+        ORM["SQLAlchemy 2.0 Async Pool (Asyncpg / Psycopg 3)"]
         Migrate["Alembic Migrations (0001 -> 0004)"]
     end
 
-    subgraph Storage["Database & Cloud"]
+    subgraph Storage["Database & Cloud Storage"]
         LocalDB[("Local PostgreSQL 16 (Port 5434)")]
         CloudDB[("Supabase PostgreSQL 17 (Transaction Pooler)")]
+        Media["Media Storage (Local / Supabase Storage / S3-R2)"]
         pgAdmin["pgAdmin 4 Web Interface (Port 5050)"]
     end
 
     UI -->|REST API + HttpOnly Cookies| API
     PWA -.->|Background Sync| API
+    API --> Cache
     API --> ORM
+    API --> Media
     ORM -->|Dev / Local| LocalDB
     ORM -->|Staging / Production| CloudDB
     pgAdmin -->|Port 5432| LocalDB
@@ -112,8 +118,8 @@ graph TD
 | Layer | Technologies |
 |---|---|
 | **Frontend** | React 19, TypeScript (Strict), Vite 6, Tailwind CSS 4, TanStack Query v5, Recharts, `vite-plugin-pwa`, `jspdf`, `html2canvas`, `react-router` v7, `react-i18next` |
-| **Backend** | FastAPI, Python 3.12+, SQLAlchemy 2.0 (Asyncpg & Psycopg 3), Alembic, Pydantic v2, Argon2id, PyJWT, Structlog |
-| **Database** | PostgreSQL 16 (Local Docker) / PostgreSQL 17 (Supabase Cloud with PgBouncer Pooler) |
+| **Backend** | FastAPI, Python 3.12+, Uvicorn (multi-worker), SQLAlchemy 2.0 (Asyncpg & Psycopg 3), Alembic, Pydantic v2, Argon2id, PyJWT, Pillow, HTTPX, Structlog |
+| **Database & Storage** | PostgreSQL 16 (Local Docker) / PostgreSQL 17 (Supabase Cloud + PgBouncer), Local Disk / Supabase Storage / S3-R2 Media Backends |
 | **Infrastructure** | Docker, Docker Compose, Nginx, Caddy (TLS), Render Blueprint (`render.yaml`), Vercel SPA (`vercel.json`), GitHub Actions |
 
 ---
@@ -310,13 +316,15 @@ The repository is pre-configured for modern cloud hosting platforms:
 ```
 
 - **Backend (Render)**:
-  - 1-Click deployment via [`render.yaml`](render.yaml).
-  - Health checks: `/health/live` (process alive) and `/health/ready` (database up & Alembic revision `0004` confirmed).
-  - Auto-handling of dynamic `$PORT` environment variable.
+  - 1-Click deployment via [`render.yaml`](render.yaml) with automatic `preDeployCommand: alembic upgrade head`.
+  - Readiness health check on `/health/ready` (verifies database connectivity & Alembic revision `0004`) plus lightweight `/health/live` liveness probe.
+  - Multi-worker Uvicorn (`WEB_CONCURRENCY=2`), `--proxy-headers`, GZip compression, and 60s production TTL catalog/ruleset caching (`CATALOG_CACHE_TTL_SEC=60`).
+  - Dynamic `$PORT` binding and graceful database pool disposal on shutdown.
+  - For lowest latency, deploy Render in the **same region** as your Supabase database (e.g., Singapore) and configure `MEDIA_BACKEND=supabase` or `s3` for persistent cloud media uploads.
 - **Frontend (Vercel)**:
   - Configured via [`frontend/vercel.json`](frontend/vercel.json) with SPA fallback routes and `/api/v1` reverse-proxy to Render.
 - **Database (Supabase)**:
-  - Automatic `statement_cache_size=0` and custom TLS SSLContext handling in [`backend/app/db/session.py`](backend/app/db/session.py).
+  - Automatic `statement_cache_size=0`, `pgbouncer=true` stripping, tuned pool recycling (`DB_POOL_RECYCLE=300`), and SSLContext handling in [`backend/app/db/session.py`](backend/app/db/session.py) plus pooler-safe sync migrations (`prepare_threshold=None`) in [`backend/alembic/env.py`](backend/alembic/env.py).
 
 📖 For complete deployment instructions, see the **[Backend Deployment Guide](docs/BACKEND_DEPLOYMENT_GUIDE.md)**.
 
@@ -352,7 +360,16 @@ with `--env-file .env.prod -f docker-compose.prod.yml`. Never commit populated e
 | `POSTGRES_PASSWORD` | Required local database password | Generate a unique value in `.env` |
 | `PGADMIN_DEFAULT_PASSWORD` | Required local pgAdmin password | Generate a unique value in `.env` |
 | `EXPERT_PASSWORD`, `GROWER_PASSWORD` | Required only for optional sample users | Generate unique values in `.env` |
-| `MEDIA_BACKEND` | Storage backend for crop photos (`local` / `s3`) | `local` |
+| `MEDIA_BACKEND` | Storage backend for crop photos (`local` / `supabase` / `s3`) | `local` |
+| `MEDIA_PUBLIC_URL` | Public URL base for uploaded media | `/media` (or CDN URL) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` | Supabase Storage credentials (when `MEDIA_BACKEND=supabase`) | Set in Render / `.env.prod` |
+| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT_URL`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | S3 / Cloudflare R2 / MinIO settings (when `MEDIA_BACKEND=s3`) | Set in Render / `.env.prod` |
+| `WEB_CONCURRENCY` | Number of Uvicorn worker processes in production container | `2` |
+| `CATALOG_CACHE_TTL_SEC` | Production TTL cache duration in seconds (`0` disables caching) | `60` in prod, `0` in dev |
+| `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_RECYCLE` | SQLAlchemy async PostgreSQL connection pool tuning | `5`, `10`, `300` |
+| `DB_POOL_TIMEOUT`, `DB_CONNECT_TIMEOUT`, `DB_COMMAND_TIMEOUT` | Connection pool & asyncpg query timeouts (seconds) | `30`, `10`, `30` |
+| `METRICS_SECRET_KEY` | Shared secret header (`X-Metrics-Key`) for `/health/metrics` | Generate with `openssl rand -hex 32` |
+| `TRUSTED_PROXY_IPS` | Comma-separated proxy CIDRs trusted for `X-Forwarded-For` | `172.28.2.0/24,127.0.0.1/32` |
 | `VITE_API_BASE_URL` | Frontend API client base URL | `http://localhost:8000/api/v1` |
 
 ---
@@ -367,14 +384,14 @@ cd backend
 # Code formatting & static lint checks
 ruff check .
 
-# Type checking
-mypy app
+# Strict type checking (enforced in CI)
+mypy app ai
 
 # Run unit tests
 pytest tests/unit
 
-# Run full test suite with verbose output
-pytest -v
+# Run full test suite (163 tests) with verbose output
+pytest -v -rs
 ```
 
 ### Frontend Quality Suite (ESLint, TypeScript & Vitest)
@@ -415,12 +432,12 @@ Expert_sunflower-deploy/
 │   ├── alembic/                   # Database migrations (revisions 0001 -> 0004)
 │   ├── app/                       # Core FastAPI application
 │   │   ├── api/v1/routes/         # API endpoint routers (auth, diagnosis, diseases, etc.)
-│   │   ├── core/                  # Security, JWT, config, rate limiting & dependencies
-│   │   ├── db/                    # SQLAlchemy async session & pooler normalizer
+│   │   ├── core/                  # Security, JWT, config, TTL cache, rate limiting & deps
+│   │   ├── db/                    # SQLAlchemy async session, pool tuning & pooler normalizer
 │   │   ├── models/                # SQLAlchemy ORM relational models
 │   │   ├── repositories/          # Data access layer repositories
 │   │   ├── schemas/               # Pydantic v2 validation schemas
-│   │   └── services/              # Agronomic diagnosis engine & business logic
+│   │   └── services/              # Agronomic diagnosis engine, media storage & business logic
 │   ├── scripts/                   # Database seeding, user creation & maintenance scripts
 │   ├── tests/                     # Unit, integration, security & deployment test suites
 │   ├── Dockerfile                 # Multi-stage production container
@@ -445,8 +462,10 @@ Expert_sunflower-deploy/
 │   └── Caddyfile                  # TLS reverse proxy & security headers
 ├── docs/                          # Comprehensive System Documentation
 │   ├── ai/                        # Admin command and permission guides
+│   ├── ai-analysis/               # Historical weight calibration & analysis artifacts
 │   ├── guides/                    # Setup, onboarding, checklists & quick references
 │   ├── BACKEND_DEPLOYMENT_GUIDE.md# Production deployment guide (Render, Supabase)
+│   ├── SYSTEM_UPDATE_ROADMAP.md   # Prioritized system upgrade checklist & progress
 │   ├── ARCHITECTURE.md            # Technical system architecture
 │   ├── DECISIONS.md               # Architecture decision records (ADRs)
 │   └── SUPABASE_MIGRATION_EXECUTION_REPORT.md # Supabase migration validation report
@@ -482,7 +501,8 @@ git status --ignored
 # Backend checks
 cd backend
 ruff check .
-pytest tests/unit
+mypy app ai
+pytest -q
 cd ..
 
 # Frontend checks
@@ -516,6 +536,7 @@ git push origin <your-branch-name>
 Explore the following documents in [`docs/`](docs/) for in-depth technical references:
 
 - **[Backend Deployment Guide](docs/BACKEND_DEPLOYMENT_GUIDE.md)**: Production deployment instructions for Render, Supabase, and Vercel.
+- **[System Update Roadmap](docs/SYSTEM_UPDATE_ROADMAP.md)**: Prioritized checklist of completed and upcoming platform upgrades.
 - **[System Architecture](docs/ARCHITECTURE.md)**: Core architectural concepts, RBAC matrix, and security model.
 - **[Pre-Push Checklist](docs/guides/PRE_PUSH_CHECKLIST.md)**: Pre-flight checks before pushing to GitHub.
 - **[Supabase Migration Report](docs/SUPABASE_MIGRATION_EXECUTION_REPORT.md)**: Detailed report of Supabase migration and data validation.

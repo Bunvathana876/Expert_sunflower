@@ -20,7 +20,6 @@ from ai.services.action_executor import action_executor
 from ai.services.admin_chat_service import get_admin_chat_service
 from app.core.config import get_settings
 from app.core.deps import get_current_user, get_db, require_permission
-from app.core.errors import AppError
 from app.core.rate_limit import RateLimitRule, get_client_ip, rate_limiter
 from app.models.auth import User
 
@@ -90,24 +89,12 @@ async def admin_chat(
     user_role = current_user.role.name if current_user.role else "grower"
     
     admin_chat_service = get_admin_chat_service()
-    
-    try:
-        response = await admin_chat_service.handle_admin_chat(
-            request=request,
-            db=db,
-            current_user=current_user,
-            user_role=user_role,
-        )
-        return response
-    
-    except AppError:
-        raise
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Admin chat failed: {e!s}",
-        ) from e
+    return await admin_chat_service.handle_admin_chat(
+        request=request,
+        db=db,
+        current_user=current_user,
+        user_role=user_role,
+    )
 
 
 @router.post(

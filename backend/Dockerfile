@@ -77,4 +77,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=5 \
   CMD sh -c "curl -fsS http://127.0.0.1:${PORT:-8000}/health/live || exit 1"
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers ${WEB_CONCURRENCY:-2} --proxy-headers --timeout-keep-alive 30 --no-access-log"]

@@ -84,6 +84,10 @@ _SENSITIVE_KEY_SUFFIXES: tuple[str, ...] = (
     "_token",
     "_api_key",
     "_private_key",
+    "_access_key",
+    "_access_key_id",
+    "_secret_access_key",
+    "_service_role_key",
     "_dsn",
 )
 

@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import invalidate_catalog_cache
 from app.core.config import get_settings
 from app.core.errors import ConflictError, NotFoundError, ValidationFailedError
 from app.models.auth import User
@@ -14,6 +15,7 @@ from app.models.disease import Disease
 from app.models.enums import PathogenType
 from app.models.translation import Translation
 from app.repositories.disease import DiseaseRepository
+from app.repositories.media import MediaRepository
 from app.repositories.symptom import SymptomRepository
 from app.schemas.content import (
     DiseaseCreateRequest,
@@ -28,7 +30,7 @@ from app.schemas.content import (
     SymptomCategoryResponse,
 )
 from app.services.audit import AuditService
-from app.services.media.storage import LocalDiskBackend, MediaBackend, S3MediaBackend
+from app.services.media.storage import MediaBackend, build_media_backend
 
 
 class DiseaseService:
@@ -37,22 +39,21 @@ class DiseaseService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repository = DiseaseRepository(session)
+        self.media_repo = MediaRepository(session)
         self.symptom_repo = SymptomRepository(session)
         self.audit = AuditService(session)
         self.settings = get_settings()
-        self.media_backend: MediaBackend = self._get_media_backend()
+        self.media_backend: MediaBackend = build_media_backend(self.settings)
 
-    def _get_media_backend(self) -> MediaBackend:
-        if self.settings.MEDIA_BACKEND == "s3":
-            return S3MediaBackend(
-                bucket_name="sunflower-media",
-                region="ap-southeast-1",
-                public_cdn_url=self.settings.MEDIA_PUBLIC_URL,
+    async def _validate_media_id(self, media_id: int | None) -> None:
+        if media_id is None:
+            return
+        media = await self.media_repo.get_by_id(media_id)
+        if media is None:
+            raise ValidationFailedError(
+                detail="Invalid image media ID",
+                errors=[{"field": "image_media_id", "message": f"Media {media_id} not found"}],
             )
-        return LocalDiskBackend(
-            root_dir=self.settings.MEDIA_ROOT,
-            public_base_url=self.settings.MEDIA_PUBLIC_URL,
-        )
 
     async def list_diseases(
         self,
@@ -112,11 +113,9 @@ class DiseaseService:
         if not disease:
             raise NotFoundError(detail=f"Disease with slug '{slug}' not found")
 
-        trans_map = await self.repository.get_translations_for_diseases([disease.id], locale=locale)
-        t = trans_map.get(disease.id, {})
-
-        # Load all translations for inspection
+        # Load all translations once and derive localized fields with English fallback
         all_trans = await self.repository.get_all_disease_translations(disease.id)
+        t: dict[str, str] = {**all_trans.get("en", {}), **all_trans.get(locale, {})}
 
         # Per-field fallback
         name = t.get("name", disease.slug.replace("-", " ").title())
@@ -129,10 +128,14 @@ class DiseaseService:
         if disease.image_media:
             image_url = await self.media_backend.get_url(disease.image_media.storage_key)
 
-        # Symptoms grouped by plant part category
+        # Symptoms grouped by plant part category (scope symptom labels to this disease only)
         categories = await self.symptom_repo.list_categories()
         cat_labels = await self.symptom_repo.get_category_translations(locale=locale)
-        sym_labels = await self.symptom_repo.get_symptom_translations(locale=locale)
+        disease_symptom_ids = [ds.symptom_id for ds in disease.disease_symptoms]
+        sym_labels = await self.symptom_repo.get_symptom_translations(
+            locale=locale,
+            symptom_ids=disease_symptom_ids,
+        )
 
         grouped_map: dict[int, list[DiseaseSymptomGroupedItem]] = {c.id: [] for c in categories}
         for ds in disease.disease_symptoms:
@@ -187,6 +190,8 @@ class DiseaseService:
         if existing:
             raise ConflictError(detail=f"Disease with slug '{req.slug}' already exists")
 
+        await self._validate_media_id(req.image_media_id)
+
         disease = Disease(
             slug=req.slug,
             pathogen_type=req.pathogen_type,
@@ -228,6 +233,7 @@ class DiseaseService:
             entity_id=disease.id,
             diff={"slug": req.slug, "pathogen_type": req.pathogen_type, "name_en": req.name_en},
         )
+        invalidate_catalog_cache()
 
         return await self.get_disease(disease.slug, locale="en")
 
@@ -249,6 +255,7 @@ class DiseaseService:
             disease.pathogen_type = req.pathogen_type
 
         if req.image_media_id is not None and req.image_media_id != disease.image_media_id:
+            await self._validate_media_id(req.image_media_id)
             diff["image_media_id"] = {"old": disease.image_media_id, "new": req.image_media_id}
             disease.image_media_id = req.image_media_id
 
@@ -267,6 +274,7 @@ class DiseaseService:
                 entity_id=disease.id,
                 diff=diff,
             )
+            invalidate_catalog_cache()
 
         return await self.get_disease(disease.slug, locale="en")
 
@@ -296,6 +304,7 @@ class DiseaseService:
         # Delete the disease record
         await self.session.delete(disease)
         await self.session.flush()
+        invalidate_catalog_cache()
 
     async def replace_symptoms(
         self,
@@ -360,6 +369,7 @@ class DiseaseService:
             entity_id=disease.id,
             diff={"symptom_count": len(req.symptoms)},
         )
+        invalidate_catalog_cache()
 
         return await self.get_disease(disease.slug, locale="en")
 
@@ -388,5 +398,6 @@ class DiseaseService:
             entity_id=disease.id,
             diff={"locale": locale, "fields": list(req.fields.keys())},
         )
+        invalidate_catalog_cache()
 
         return await self.get_disease(disease.slug, locale=locale)

@@ -31,6 +31,7 @@ from collections import OrderedDict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from typing import Protocol
 
 import structlog
@@ -131,15 +132,20 @@ class InMemoryRateLimiter:
 _Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 
 
-def _parse_trusted_networks(entries: list[str]) -> list[_Network]:
+@lru_cache(maxsize=32)
+def _parse_trusted_networks_cached(entries: tuple[str, ...]) -> tuple[_Network, ...]:
     networks: list[_Network] = []
     for raw in entries:
         with contextlib.suppress(ValueError):
             networks.append(ipaddress.ip_network(raw, strict=False))
-    return networks
+    return tuple(networks)
 
 
-def _is_trusted_ip(ip_str: str, networks: list[_Network]) -> bool:
+def _parse_trusted_networks(entries: list[str]) -> tuple[_Network, ...]:
+    return _parse_trusted_networks_cached(tuple(entries))
+
+
+def _is_trusted_ip(ip_str: str, networks: Sequence[_Network]) -> bool:
     if not networks:
         return False
     try:

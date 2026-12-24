@@ -21,8 +21,7 @@ class AnalyticsService:
 
     async def get_overview(self, locale: str = "en") -> AnalyticsOverviewResponse:
         """Fetch consolidated metrics for dashboard."""
-        total = await self.repo.get_total_checks()
-        today = await self.repo.get_checks_today()
+        total, today = await self.repo.get_check_counts()
         trend_rows = await self.repo.get_checks_trend_30d()
         symptom_rows = await self.repo.get_top_symptoms(limit=10, locale=locale)
         no_match_rows = await self.repo.get_no_match_patterns(limit=5)

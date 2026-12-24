@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from collections.abc import Sequence
+
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -65,13 +67,21 @@ class SymptomRepository:
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
-    async def get_symptom_translations(self, locale: str = "en") -> dict[int, str]:
+    async def get_symptom_translations(
+        self,
+        locale: str = "en",
+        symptom_ids: Sequence[int] | None = None,
+    ) -> dict[int, str]:
         """Fetch localized labels for symptoms with English fallback."""
+        if symptom_ids is not None and not symptom_ids:
+            return {}
         stmt = select(Translation).where(
             Translation.entity_type == "symptom",
             Translation.field == "label",
             Translation.locale.in_([locale, "en"]),
         )
+        if symptom_ids is not None:
+            stmt = stmt.where(Translation.entity_id.in_(set(symptom_ids)))
         result = await self.session.execute(stmt)
         translations = result.scalars().all()
 
@@ -155,15 +165,12 @@ class SymptomRepository:
         return list(result.scalars().all())
 
     async def delete(self, symptom: Symptom) -> None:
-        """Delete symptom and its translations."""
-        # Remove translations
-        stmt = select(Translation).where(
-            Translation.entity_type == "symptom",
-            Translation.entity_id == symptom.id,
+        """Delete symptom and its translations in bulk."""
+        await self.session.execute(
+            delete(Translation).where(
+                Translation.entity_type == "symptom",
+                Translation.entity_id == symptom.id,
+            )
         )
-        translations = (await self.session.execute(stmt)).scalars().all()
-        for t in translations:
-            await self.session.delete(t)
-
         await self.session.delete(symptom)
         await self.session.flush()

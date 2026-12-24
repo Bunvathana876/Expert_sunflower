@@ -8,17 +8,32 @@ services:
     dockerContext: backend
     dockerfilePath: backend/Dockerfile
     plan: starter
-    healthCheckPath: /health/live
+    healthCheckPath: /health/ready
+    preDeployCommand: alembic upgrade head
     envVars:
       - key: ENV
         value: production
       - key: LOG_LEVEL
         value: INFO
+      - key: WEB_CONCURRENCY
+        value: "2"
       - key: DATABASE_URL
         sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MAX_OVERFLOW
+        value: "10"
+      - key: DB_POOL_RECYCLE
+        value: "300"
+      - key: CATALOG_CACHE_TTL_SEC
+        value: "60"
       - key: JWT_SECRET
         generateValue: true
+      - key: METRICS_SECRET_KEY
+        generateValue: true
       - key: CORS_ORIGINS
+        sync: false
+      - key: TRUSTED_PROXY_IPS
         sync: false
       - key: COOKIE_SECURE
         value: "true"
@@ -30,6 +45,7 @@ services:
         value: "false"
       - key: AI_ENABLED
         value: "false"
+      # Set MEDIA_BACKEND to 'supabase' or 's3' in Render Dashboard for persistent cloud uploads
       - key: MEDIA_BACKEND
         value: local
       - key: MEDIA_ROOT

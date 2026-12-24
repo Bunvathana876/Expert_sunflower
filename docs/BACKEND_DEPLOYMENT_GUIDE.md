@@ -8,11 +8,11 @@ This document provides a concise, step-by-step guide to deploying the Sunflower 
 
 The backend is hardened for cloud deployments:
 - **Resilient Database URL Normalization**: Automatically accepts standard cloud URLs starting with `postgres://`, `postgresql://`, or `postgresql+asyncpg://`.
-- **Managed SSL & Pooler Support**: Strips raw libpq parameters like `sslmode` from `asyncpg` connection strings (which previously caused runtime crashes) and configures an `SSLContext` with custom CA certificates or system CAs automatically. Also automatically disables prepared statements (`statement_cache_size=0`) when connecting through Supabase or PgBouncer transaction poolers.
+- **Managed SSL, Pooler & Connection Pool Tuning**: Strips raw libpq parameters like `sslmode` from `asyncpg` connection strings, configures SSL automatically, disables prepared statements for Supabase/PgBouncer poolers (for both runtime and Alembic), recycles connections every 300s (`DB_POOL_RECYCLE`), and disposes the engine cleanly on shutdown.
+- **Fast Responses & Caching**: Uses GZip response compression, HTTP `Cache-Control` headers for public catalog endpoints, consolidated SQL queries, multi-worker Uvicorn (`WEB_CONCURRENCY=2`), and in-process production TTL caching (`CATALOG_CACHE_TTL_SEC=60`) with automatic invalidation on catalog/ruleset writes.
+- **Cloud Object Storage Ready**: Supports `MEDIA_BACKEND=local`, `MEDIA_BACKEND=supabase` (Supabase Storage REST), and `MEDIA_BACKEND=s3` (AWS S3, Cloudflare R2, MinIO) with chunked upload size guards and off-event-loop image processing.
 - **Dynamic Port Binding**: Supports dynamic port assignment via the `$PORT` environment variable (required by Render, Heroku, Cloud Run, and Railway).
-- **Single-Variable Alembic Migrations**: Alembic automatically derives its sync connection string from `DATABASE_URL` if `ALEMBIC_DATABASE_URL` is omitted.
-- **Resilient Web Service Startup**: `ADMIN_PASSWORD` is optional at web service startup, preventing crashes if not configured on the API service (required only when executing `python -m scripts.seed`).
-- **Health Probes**: Exposes `/health/live`, `/health/ready`, and `/api/v1/health`.
+- **Zero-Downtime Migrations & Readiness Probes**: `render.yaml` runs `preDeployCommand: alembic upgrade head` and verifies `/health/ready` (DB ping + Alembic head revision) before routing traffic.
 
 ---
 
@@ -25,8 +25,9 @@ The frontend is already configured in `frontend/vercel.json` to proxy API reques
 2. Select the repository `Expert_sunflower-deploy`.
 3. Render reads `render.yaml` automatically and configures:
    - **Runtime**: Docker (`backend/Dockerfile`)
-   - **Health Check Path**: `/health/live`
-   - **Plan**: Starter
+   - **Pre-Deploy Command**: `alembic upgrade head`
+   - **Health Check Path**: `/health/ready`
+   - **Plan**: Starter (`WEB_CONCURRENCY=2`, `CATALOG_CACHE_TTL_SEC=60`)
 
 ### Option B: Manual Web Service Setup
 1. In Render Dashboard, select **New +** -> **Web Service**.

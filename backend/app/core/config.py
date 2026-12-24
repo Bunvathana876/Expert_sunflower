@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     # ---- Database ----
     DATABASE_URL: str  # no default — required
     ALEMBIC_DATABASE_URL: str = ""
+    DB_POOL_SIZE: int = 5
+    DB_MAX_OVERFLOW: int = 10
+    DB_POOL_RECYCLE: int = 300
+    DB_POOL_TIMEOUT: int = 30
+    DB_CONNECT_TIMEOUT: int = 10
+    DB_COMMAND_TIMEOUT: int = 30
 
     # ---- Auth ----
     JWT_SECRET: str = Field(default="", validate_default=True)
@@ -43,6 +49,16 @@ class Settings(BaseSettings):
     MEDIA_ROOT: str = "/var/lib/sunflower/media"
     MEDIA_PUBLIC_URL: str = "http://localhost:8000/media"
     MEDIA_MAX_BYTES: int = 5_242_880  # 5 MB
+    # S3 / Cloudflare R2 / MinIO (used when MEDIA_BACKEND=s3)
+    S3_BUCKET: str = ""
+    S3_REGION: str = "auto"
+    S3_ENDPOINT_URL: str = ""
+    S3_ACCESS_KEY_ID: str = ""
+    S3_SECRET_ACCESS_KEY: str = ""
+    # Supabase Storage (used when MEDIA_BACKEND=supabase)
+    SUPABASE_URL: str = ""
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
+    SUPABASE_STORAGE_BUCKET: str = "sunflower-media"
 
     # ---- Seed admin (ADMIN_PASSWORD defaults to empty; required when running seed script) ----
     ADMIN_EMAIL: str = "admin@example.com"
@@ -95,6 +111,10 @@ class Settings(BaseSettings):
     # ---- Metrics & Operational Security ----
     METRICS_SECRET_KEY: str = ""
 
+    # ---- Performance & Caching ----
+    # Defaults to 60s in production and 0 (disabled) in development/testing.
+    CATALOG_CACHE_TTL_SEC: int | None = None
+
     @field_validator("JWT_SECRET")
     @classmethod
     def validate_jwt_secret_length(cls, v: str) -> str:
@@ -145,6 +165,13 @@ class Settings(BaseSettings):
         if self.COOKIE_SECURE is not None:
             return self.COOKIE_SECURE
         return self.is_production
+
+    @property
+    def catalog_cache_ttl_sec(self) -> int:
+        """In-process catalog/ruleset TTL cache duration (60s in prod, 0 in dev/test)."""
+        if self.CATALOG_CACHE_TTL_SEC is not None:
+            return max(0, self.CATALOG_CACHE_TTL_SEC)
+        return 60 if self.is_production else 0
 
 
 @lru_cache(maxsize=1)

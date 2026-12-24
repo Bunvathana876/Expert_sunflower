@@ -5,10 +5,13 @@ from __future__ import annotations
 import contextlib
 import uuid
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.errors import NotFoundError, ValidationFailedError
 from app.models.auth import User
+from app.models.diagnosis import DiagnosisSession
 from app.models.enums import FeedbackStatus
 from app.models.feedback import Feedback
 from app.repositories.feedback import FeedbackRepository
@@ -18,6 +21,7 @@ from app.schemas.feedback import (
     FeedbackListResponse,
     FeedbackStatusUpdateRequest,
 )
+from app.services.media.storage import MediaBackend, build_media_backend
 
 
 class FeedbackService:
@@ -26,6 +30,7 @@ class FeedbackService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repo = FeedbackRepository(session)
+        self.media_backend: MediaBackend = build_media_backend(get_settings())
 
     async def create_feedback(
         self,
@@ -36,10 +41,32 @@ class FeedbackService:
         session_uuid: uuid.UUID | None = None
         if req.diagnosis_session_id:
             try:
-                session_uuid = uuid.UUID(req.diagnosis_session_id)
-            except ValueError:
-                # If not a valid UUID, ignore or log
-                session_uuid = None
+                candidate_uuid = uuid.UUID(req.diagnosis_session_id)
+            except ValueError as exc:
+                raise ValidationFailedError(
+                    detail="Invalid diagnosis session ID format",
+                    errors=[
+                        {
+                            "field": "diagnosis_session_id",
+                            "message": "Must be a valid UUID",
+                        }
+                    ],
+                ) from exc
+
+            exists = await self.session.scalar(
+                select(DiagnosisSession.id).where(DiagnosisSession.id == candidate_uuid)
+            )
+            if exists is None:
+                raise ValidationFailedError(
+                    detail="Diagnosis session not found",
+                    errors=[
+                        {
+                            "field": "diagnosis_session_id",
+                            "message": "Referenced diagnosis session does not exist",
+                        }
+                    ],
+                )
+            session_uuid = candidate_uuid
 
         message_content = req.message
         if req.contact_info:
@@ -52,7 +79,7 @@ class FeedbackService:
             diagnosis_session_id=session_uuid,
         )
         loaded = await self.repo.get_by_id(feedback.id)
-        return self._to_item(loaded or feedback)
+        return await self._to_item(loaded or feedback)
 
     async def list_feedback(
         self,
@@ -77,8 +104,9 @@ class FeedbackService:
             size=size,
         )
 
+        serialized = [await self._to_item(f) for f in items]
         return FeedbackListResponse(
-            items=[self._to_item(f) for f in items],
+            items=serialized,
             total=total,
             page=page,
             size=size,
@@ -100,12 +128,16 @@ class FeedbackService:
             raise ValidationFailedError(detail=f"Invalid status: {req.status}") from exc
 
         updated = await self.repo.update_status(feedback, new_status)
-        return self._to_item(updated)
+        return await self._to_item(updated)
 
-    @staticmethod
-    def _to_item(feedback: Feedback) -> FeedbackItem:
+    async def _to_item(self, feedback: Feedback) -> FeedbackItem:
         session_id_str = (
             str(feedback.diagnosis_session_id) if feedback.diagnosis_session_id else None
+        )
+        media_url = (
+            await self.media_backend.get_url(feedback.media.storage_key)
+            if feedback.media
+            else None
         )
         return FeedbackItem(
             id=feedback.id,
@@ -116,5 +148,5 @@ class FeedbackService:
             user_id=feedback.user_id,
             user_name=feedback.user.username if feedback.user else None,
             diagnosis_session_id=session_id_str,
-            media_url=f"/media/{feedback.media.storage_key}" if feedback.media else None,
+            media_url=media_url,
         )

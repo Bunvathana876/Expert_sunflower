@@ -63,6 +63,24 @@ class DiagnosisRepository:
 
         return names
 
+    async def get_disease_names_by_ids(
+        self,
+        disease_ids: Sequence[int],
+        locales: Sequence[str],
+    ) -> dict[tuple[int, str], str]:
+        """Batch-fetch disease names for specific IDs and locales (including English fallback)."""
+        if not disease_ids:
+            return {}
+        requested_locales = list({*locales, "en"})
+        stmt = select(Translation.entity_id, Translation.locale, Translation.value).where(
+            Translation.entity_type == "disease",
+            Translation.field == "name",
+            Translation.entity_id.in_(set(disease_ids)),
+            Translation.locale.in_(requested_locales),
+        )
+        result = await self.session.execute(stmt)
+        return {(row.entity_id, row.locale): row.value for row in result.all()}
+
     async def get_symptom_code_map(self) -> dict[int, str]:
         """Fetch mapping from symptom_id to symptom code."""
         stmt = select(Symptom.id, Symptom.code)

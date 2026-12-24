@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import distinct, func, select
+from sqlalchemy import delete, distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -74,13 +74,18 @@ class DiseaseRepository:
 
         # Category filter (diseases with at least one symptom in category)
         if category:
+            category_clean = category.strip()
+            category_cond = (
+                (SymptomCategory.code == category_clean)
+                | (SymptomCategory.id == int(category_clean))
+                if category_clean.isdigit()
+                else SymptomCategory.code == category_clean
+            )
             cat_subquery = (
                 select(DiseaseSymptom.disease_id)
                 .join(Symptom, DiseaseSymptom.symptom_id == Symptom.id)
                 .join(SymptomCategory, Symptom.category_id == SymptomCategory.id)
-                .where(
-                    (SymptomCategory.code == category) | (SymptomCategory.id.cast(str) == category)
-                )
+                .where(category_cond)
             )
             stmt = stmt.where(Disease.id.in_(cat_subquery))
             count_stmt = count_stmt.where(Disease.id.in_(cat_subquery))
@@ -210,12 +215,10 @@ class DiseaseRepository:
         symptom_weights: list[tuple[int, float, bool, bool]],
     ) -> None:
         """Atomically delete existing symptom associations and insert new ones."""
-        # 1. Delete all existing disease_symptoms for this disease
-        del_stmt = select(DiseaseSymptom).where(DiseaseSymptom.disease_id == disease_id)
-        existing = (await self.session.execute(del_stmt)).scalars().all()
-        for item in existing:
-            await self.session.delete(item)
-
+        # 1. Bulk-delete all existing disease_symptoms for this disease in one SQL statement
+        await self.session.execute(
+            delete(DiseaseSymptom).where(DiseaseSymptom.disease_id == disease_id)
+        )
         await self.session.flush()
 
         # 2. Insert new associations

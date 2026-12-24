@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import catalog_cache, get_catalog_cache_ttl, invalidate_catalog_cache
 from app.core.errors import ConflictError, NotFoundError, ValidationFailedError
 from app.models.auth import User
 from app.models.symptom import Symptom
@@ -31,10 +32,17 @@ class SymptomService:
 
     async def list_categories(self, locale: str = "en") -> list[SymptomCategoryResponse]:
         """List symptom categories ordered by sort_order with localized labels."""
+        ttl = get_catalog_cache_ttl()
+        cache_key = f"symptom_categories:{locale}"
+        if ttl > 0:
+            cached = catalog_cache.get(cache_key)
+            if isinstance(cached, list):
+                return cached
+
         categories = await self.repository.list_categories()
         cat_labels = await self.repository.get_category_translations(locale=locale)
 
-        return [
+        items = [
             SymptomCategoryResponse(
                 id=c.id,
                 code=c.code,
@@ -43,6 +51,9 @@ class SymptomService:
             )
             for c in categories
         ]
+        if ttl > 0:
+            catalog_cache.set(cache_key, items, ttl)
+        return items
 
     async def get_grouped_symptoms(
         self,
@@ -53,10 +64,20 @@ class SymptomService:
 
         Single response feeding the symptom checker.
         """
+        ttl = get_catalog_cache_ttl()
+        cache_key = f"symptoms_grouped:{category_code or '*'}:{locale}"
+        if ttl > 0:
+            cached = catalog_cache.get(cache_key)
+            if isinstance(cached, list):
+                return cached
+
         categories = await self.repository.list_categories()
         cat_labels = await self.repository.get_category_translations(locale=locale)
         symptoms = await self.repository.list_symptoms(category_code=category_code)
-        sym_labels = await self.repository.get_symptom_translations(locale=locale)
+        sym_labels = await self.repository.get_symptom_translations(
+            locale=locale,
+            symptom_ids=[s.id for s in symptoms] if category_code else None,
+        )
 
         # Index symptoms by category_id
         grouped: dict[int, list[SymptomItemResponse]] = {c.id: [] for c in categories}
@@ -91,6 +112,8 @@ class SymptomService:
                 )
             )
 
+        if ttl > 0:
+            catalog_cache.set(cache_key, result, ttl)
         return result
 
     async def get_symptom(self, symptom_id: int, locale: str = "en") -> SymptomDetailResponse:
@@ -99,15 +122,19 @@ class SymptomService:
         if not symptom:
             raise NotFoundError(detail=f"Symptom with ID {symptom_id} not found")
 
-        sym_labels = await self.repository.get_symptom_translations(locale=locale)
         all_trans = await self.repository.get_symptom_all_translations(symptom_id)
+        label = (
+            all_trans.get(locale)
+            or all_trans.get("en")
+            or symptom.code.replace("_", " ").title()
+        )
 
         return SymptomDetailResponse(
             id=symptom.id,
             code=symptom.code,
             category_id=symptom.category_id,
             is_environmental=symptom.is_environmental,
-            label=sym_labels.get(symptom.id, symptom.code.replace("_", " ").title()),
+            label=label,
             translations=all_trans,
         )
 
@@ -152,6 +179,7 @@ class SymptomService:
             entity_id=symptom.id,
             diff={"code": req.code, "category_id": req.category_id, "label_en": req.label_en},
         )
+        invalidate_catalog_cache()
 
         return await self.get_symptom(symptom.id, locale="en")
 
@@ -213,6 +241,7 @@ class SymptomService:
                 entity_id=symptom.id,
                 diff=diff,
             )
+            invalidate_catalog_cache()
 
         return await self.get_symptom(symptom.id, locale="en")
 
@@ -238,3 +267,4 @@ class SymptomService:
         )
 
         await self.repository.delete(symptom)
+        invalidate_catalog_cache()
