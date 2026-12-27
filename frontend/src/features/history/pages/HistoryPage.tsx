@@ -2,7 +2,7 @@ import type React from "react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, Stethoscope, LogIn, Calendar, Search, Download } from "lucide-react";
+import { ChevronRight, Stethoscope, LogIn, Calendar, Search, Download, Lock } from "lucide-react";
 import { SunflowerIcon } from "@/components/ui/SunflowerIcon";
 import { useAuth } from "@/features/auth";
 import { useHistory } from "../hooks";
@@ -70,8 +70,8 @@ export function HistoryPage(): React.JSX.Element {
   if (!isAuthenticated && !user) {
     return (
       <div className="max-w-md mx-auto my-12 text-center sf-glass-card bg-white/85 dark:bg-[#2A3420]/80 backdrop-blur-md border border-stone-200/80 dark:border-white/10 shadow-lg rounded-2xl p-8 space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-amber-500/15 text-amber-800 dark:text-amber-400 flex items-center justify-center mx-auto text-2xl border border-amber-500/30">
-          🔒
+        <div className="w-14 h-14 rounded-2xl bg-amber-500/15 text-amber-800 dark:text-amber-400 flex items-center justify-center mx-auto border border-amber-500/30">
+          <Lock size={24} aria-hidden="true" />
         </div>
         <h2 className="text-lg font-bold text-gray-900 dark:text-white">
           {t("history.auth_required_title")}
@@ -245,8 +245,8 @@ export function HistoryPage(): React.JSX.Element {
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-300 font-medium">
-                      <Calendar size={13} className="shrink-0" />
+                    <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-300 font-medium tabular-nums">
+                      <Calendar size={13} className="shrink-0" aria-hidden="true" />
                       <span>{formattedDate}</span>
                       <span>•</span>
                       <span>{t("history.symptoms_count", { count: session.symptom_count })}</span>

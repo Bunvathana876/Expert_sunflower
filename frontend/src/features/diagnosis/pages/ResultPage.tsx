@@ -16,6 +16,9 @@ import {
   Download,
   Share2,
   NotebookPen,
+  Lightbulb,
+  Sprout,
+  HelpCircle,
 } from "lucide-react";
 import { useSessionDetail } from "../hooks";
 import { useDiseaseDetail } from "@/features/diseases/hooks";
@@ -141,7 +144,7 @@ export function ResultPage(): React.JSX.Element {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto no-print">
           {topResult && (
             <Link
               className="sf-btn sf-btn--secondary sf-btn--sm"
@@ -203,7 +206,7 @@ export function ResultPage(): React.JSX.Element {
             <div className="text-[0.7rem] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               {t("result.stat_symptoms")}
             </div>
-            <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
+            <div className="text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
               {session?.selected_symptoms.length ?? evaluatedSymptomsCount}
             </div>
           </div>
@@ -212,7 +215,7 @@ export function ResultPage(): React.JSX.Element {
             <div className="text-[0.7rem] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               {t("result.stat_candidates")}
             </div>
-            <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
+            <div className="text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
               {displayData.results.length}
             </div>
           </div>
@@ -330,16 +333,16 @@ export function ResultPage(): React.JSX.Element {
                 {/* Evidence Breakdown Pills */}
                 <div className="space-y-3">
                   <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    Contributing Observed Evidence
+                    {t("result.evidence_heading")}
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                     {/* Supporting Symptoms */}
                     <div className="p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-900/30">
                       <div className="text-xs font-bold text-amber-800 dark:text-amber-300 mb-1.5 flex items-center gap-1">
-                        <CheckCircle2 size={13} />
+                        <CheckCircle2 size={13} aria-hidden="true" />
                         <span>{t("checker.evidence_supporting")}</span>
-                        <span className="text-[0.65rem] text-amber-600 dark:text-amber-400">
+                        <span className="text-[0.65rem] text-amber-600 dark:text-amber-400 tabular-nums">
                           ({result.evidence.supporting.length})
                         </span>
                       </div>
@@ -354,7 +357,9 @@ export function ResultPage(): React.JSX.Element {
                             </span>
                           ))
                         ) : (
-                          <span className="text-[0.7rem] text-slate-400 italic">None observed</span>
+                          <span className="text-[0.7rem] text-slate-400 italic">
+                            {t("result.none_observed")}
+                          </span>
                         )}
                       </div>
                     </div>
@@ -362,9 +367,9 @@ export function ResultPage(): React.JSX.Element {
                     {/* Conflicting Symptoms */}
                     <div className="p-3 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/50 dark:border-rose-900/30">
                       <div className="text-xs font-bold text-rose-800 dark:text-rose-300 mb-1.5 flex items-center gap-1">
-                        <XCircle size={13} />
+                        <XCircle size={13} aria-hidden="true" />
                         <span>{t("checker.evidence_against")}</span>
-                        <span className="text-[0.65rem] text-rose-600 dark:text-rose-400">
+                        <span className="text-[0.65rem] text-rose-600 dark:text-rose-400 tabular-nums">
                           ({result.evidence.against.length})
                         </span>
                       </div>
@@ -380,7 +385,7 @@ export function ResultPage(): React.JSX.Element {
                           ))
                         ) : (
                           <span className="text-[0.7rem] text-slate-400 italic">
-                            No conflicting indicators
+                            {t("result.no_conflicting")}
                           </span>
                         )}
                       </div>
@@ -389,9 +394,9 @@ export function ResultPage(): React.JSX.Element {
                     {/* Missing Key Indicators */}
                     <div className="p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-900/30">
                       <div className="text-xs font-bold text-amber-800 dark:text-amber-300 mb-1.5 flex items-center gap-1">
-                        <AlertTriangle size={13} />
+                        <AlertTriangle size={13} aria-hidden="true" />
                         <span>{t("checker.evidence_missing")}</span>
-                        <span className="text-[0.65rem] text-amber-600 dark:text-amber-400">
+                        <span className="text-[0.65rem] text-amber-600 dark:text-amber-400 tabular-nums">
                           ({result.evidence.missing_key.length})
                         </span>
                       </div>
@@ -407,7 +412,7 @@ export function ResultPage(): React.JSX.Element {
                           ))
                         ) : (
                           <span className="text-[0.7rem] text-slate-400 italic">
-                            All key indicators present
+                            {t("result.all_key_present")}
                           </span>
                         )}
                       </div>
@@ -416,7 +421,7 @@ export function ResultPage(): React.JSX.Element {
                 </div>
 
                 {/* Card Actions: View Details Modal + Full Guide Link */}
-                <div className="pt-2 flex items-center justify-between flex-wrap gap-2">
+                <div className="pt-2 flex items-center justify-between flex-wrap gap-2 no-print">
                   <button
                     type="button"
                     onClick={() => setSelectedResult(result)}
@@ -442,12 +447,12 @@ export function ResultPage(): React.JSX.Element {
           {displayData.feedback_prompt && (
             <div className="sf-glass-card p-4 flex items-center justify-between gap-4 text-xs">
               <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
-                <span className="text-base">💡</span>
+                <Lightbulb size={16} className="text-amber-500 shrink-0" aria-hidden="true" />
                 <span>{displayData.feedback_prompt}</span>
               </div>
               <Link
                 to={`/feedback?session_id=${sessionId ?? ""}`}
-                className="sf-btn sf-btn--ghost sf-btn--sm shrink-0"
+                className="sf-btn sf-btn--ghost sf-btn--sm shrink-0 no-print"
               >
                 {t("result.give_feedback")}
               </Link>
@@ -457,8 +462,8 @@ export function ResultPage(): React.JSX.Element {
       ) : (
         /* Inconclusive / No Clear Match */
         <div className="sf-glass-card p-8 sm:p-10 text-center space-y-4">
-          <div className="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-3xl">
-            🌱
+          <div className="w-16 h-16 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
+            <Sprout size={30} aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
             {t("result.no_match_title")}
@@ -466,16 +471,16 @@ export function ResultPage(): React.JSX.Element {
           <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
             {t("result.no_match_desc")}
           </p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <div className="flex flex-wrap justify-center gap-3 pt-2 no-print">
             <Link
               to={`/feedback?session_id=${sessionId ?? ""}&subject=${encodeURIComponent("Inconclusive diagnosis consultation")}`}
               className="sf-btn sf-btn--primary"
             >
-              <MessageSquare size={16} />
+              <MessageSquare size={16} aria-hidden="true" />
               <span>{t("result.consult_expert")}</span>
             </Link>
             <Link to="/check" className="sf-btn sf-btn--ghost">
-              <RotateCcw size={16} />
+              <RotateCcw size={16} aria-hidden="true" />
               <span>{t("result.try_again")}</span>
             </Link>
           </div>
@@ -485,7 +490,7 @@ export function ResultPage(): React.JSX.Element {
       {/* Answered Symptoms Log */}
       {session && session.selected_symptoms.length > 0 && (
         <div className="sf-glass-card p-4 sm:p-5 space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 tabular-nums">
             {t("result.your_answers_title")} ({session.selected_symptoms.length})
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
@@ -494,7 +499,13 @@ export function ResultPage(): React.JSX.Element {
                 key={s.symptom_id}
                 className="p-2 rounded-lg bg-slate-50 dark:bg-stone-900/70 border border-slate-200/60 dark:border-slate-800 flex items-center gap-2 text-xs"
               >
-                <span>{s.answer === "yes" ? "✅" : s.answer === "no" ? "❌" : "❓"}</span>
+                {s.answer === "yes" ? (
+                  <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                ) : s.answer === "no" ? (
+                  <XCircle size={14} className="text-rose-600 dark:text-rose-400 shrink-0" aria-hidden="true" />
+                ) : (
+                  <HelpCircle size={14} className="text-slate-400 shrink-0" aria-hidden="true" />
+                )}
                 <span className="font-mono text-slate-700 dark:text-slate-300 truncate">
                   {s.symptom_code}
                 </span>
@@ -505,7 +516,7 @@ export function ResultPage(): React.JSX.Element {
       )}
 
       {/* Bottom Action Footer */}
-      <div className="pt-6 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap justify-between items-center gap-4">
+      <div className="pt-6 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap justify-between items-center gap-4 no-print">
         <Link to="/check" className="sf-btn sf-btn--secondary flex items-center gap-1.5">
           <RotateCcw size={16} />
           <span>{t("result.start_new")}</span>

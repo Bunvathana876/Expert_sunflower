@@ -170,7 +170,11 @@
     "your_answers_title": "Your Observed Symptoms",
     "start_new": "Start New Diagnosis",
     "give_feedback": "Send Feedback on this Result",
-    "stat_candidates": "Returned candidates"
+    "stat_candidates": "Returned candidates",
+    "evidence_heading": "Contributing Observed Evidence",
+    "none_observed": "None observed",
+    "no_conflicting": "No conflicting indicators",
+    "all_key_present": "All key indicators present"
   },
   "details": {
     "title": "Disease Assessment & Details",
@@ -572,7 +576,25 @@
     "pagination_prev": "Previous",
     "pagination_next": "Next",
     "export_csv": "Export CSV",
-    "export_analytics_csv": "Export Analytics CSV"
+    "export_analytics_csv": "Export Analytics CSV",
+    "kb_section_title": "Knowledge Base Inventory & Diagnostics",
+    "kb_section_tag": "System Assets",
+    "kb_total_diseases": "Total Diseases",
+    "kb_published_count": "{{count}} Published",
+    "kb_diseases_desc": "Fungal, bacterial & viral profiles",
+    "kb_total_symptoms": "Total Symptoms",
+    "kb_plant_zones": "8 Plant Zones",
+    "kb_symptoms_desc": "Leaf, stem, head, root & environment",
+    "kb_scoring_rules": "Active Ruleset Engine",
+    "kb_ruleset_versions": "{{count}} Version(s)",
+    "kb_manage": "Manage",
+    "kb_open_simulator": "Rules & Simulator",
+    "kpi_active_monitoring": "Active monitoring",
+    "kpi_lifetime_checks": "Lifetime diagnostic sessions",
+    "kpi_unclassified_clusters": "Unclassified symptom clusters",
+    "kpi_awaiting_review": "Awaiting agronomist review",
+    "pattern_label": "Pattern #{{index}}",
+    "feedback_grower_label": "Grower"
   },
   "profile": {
     "title": "Account & Profile",

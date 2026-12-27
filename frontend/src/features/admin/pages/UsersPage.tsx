@@ -132,26 +132,31 @@ export function UsersPage(): React.JSX.Element {
         </div>
       ) : (
         <div className="sf-glass-card bg-white/85 dark:bg-[#2A3420]/80 backdrop-blur-md p-0 overflow-hidden shadow-lg border border-stone-200/80 dark:border-white/10 rounded-2xl">
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto"
+            role="region"
+            aria-label={t("admin.users_title")}
+            tabIndex={0}
+          >
             <table className="sf-table w-full">
               <thead>
                 <tr className="bg-stone-100/80 dark:bg-[#1E2615]/90 border-b border-stone-200/80 dark:border-white/10">
-                  <th className="font-semibold text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 py-3.5 px-4">
+                  <th scope="col" className="font-semibold text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 py-3.5 px-4">
                     {t("admin.users_col_username")}
                   </th>
-                  <th className="font-semibold text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 py-3.5 px-4">
+                  <th scope="col" className="font-semibold text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 py-3.5 px-4">
                     {t("admin.users_col_email")}
                   </th>
-                  <th className="font-semibold text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 py-3.5 px-4">
+                  <th scope="col" className="font-semibold text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 py-3.5 px-4">
                     {t("admin.users_col_role")}
                   </th>
-                  <th className="font-semibold text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 py-3.5 px-4">
+                  <th scope="col" className="font-semibold text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 py-3.5 px-4">
                     {t("admin.users_col_status")}
                   </th>
-                  <th className="font-semibold text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 py-3.5 px-4">
+                  <th scope="col" className="font-semibold text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 py-3.5 px-4">
                     {t("admin.users_col_created")}
                   </th>
-                  <th className="font-semibold text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 py-3.5 px-4 text-right">
+                  <th scope="col" className="font-semibold text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 py-3.5 px-4 text-right">
                     {t("admin.users_col_actions")}
                   </th>
                 </tr>

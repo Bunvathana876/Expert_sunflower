@@ -170,7 +170,11 @@
     "your_answers_title": "រោគសញ្ញាដែលអ្នកបានសង្កេត",
     "start_new": "ចាប់ផ្តើមធ្វើរោគវិនិច្ឆ័យថ្មី",
     "give_feedback": "ផ្ញើមតិកែលម្អលើលទ្ធផលនេះ",
-    "stat_candidates": "ជំងឺដែលបានរកឃើញ"
+    "stat_candidates": "ជំងឺដែលបានរកឃើញ",
+    "evidence_heading": "ភស្តុតាងរោគសញ្ញាដែលបានសង្កេត",
+    "none_observed": "មិនបានសង្កេតឃើញ",
+    "no_conflicting": "មិនមានសញ្ញាជំទាស់ទេ",
+    "all_key_present": "មានសញ្ញាសំខាន់ៗគ្រប់គ្រាន់"
   },
   "details": {
     "title": "ការវាយតម្លៃជំងឺ និងព័ត៌មានលម្អិត",
@@ -562,7 +566,25 @@
     "pagination_prev": "មុន",
     "pagination_next": "បន្ទាប់",
     "export_csv": "នាំចេញ CSV",
-    "export_analytics_csv": "នាំចេញទិន្នន័យវិភាគ CSV"
+    "export_analytics_csv": "នាំចេញទិន្នន័យវិភាគ CSV",
+    "kb_section_title": "មូលដ្ឋានចំណេះដឹង និងប្រព័ន្ធវិនិច្ឆ័យ",
+    "kb_section_tag": "ធនធានប្រព័ន្ធ",
+    "kb_total_diseases": "ជំងឺសរុប",
+    "kb_published_count": "{{count}} បានផ្សព្វផ្សាយ",
+    "kb_diseases_desc": "ទម្រង់ជំងឺផ្សិត បាក់តេរី និងវីរុស",
+    "kb_total_symptoms": "រោគសញ្ញាសរុប",
+    "kb_plant_zones": "៨ ផ្នែករុក្ខជាតិ",
+    "kb_symptoms_desc": "ស្លឹក ដើម ក្បាលផ្កា ឫស និងបរិស្ថាន",
+    "kb_scoring_rules": "ម៉ាស៊ីនក្បួនវិភាគសកម្ម",
+    "kb_ruleset_versions": "{{count}} កំណែ",
+    "kb_manage": "គ្រប់គ្រង",
+    "kb_open_simulator": "ក្បួន និងឧបករណ៍សាកល្បង",
+    "kpi_active_monitoring": "ការតាមដានសកម្ម",
+    "kpi_lifetime_checks": "វគ្គវិនិច្ឆ័យសរុបទាំងអស់",
+    "kpi_unclassified_clusters": "ក្រុមរោគសញ្ញាមិនទាន់ចាត់ថ្នាក់",
+    "kpi_awaiting_review": "រង់ចាំការពិនិត្យពីអ្នកជំនាញ",
+    "pattern_label": "លំនាំទី #{{index}}",
+    "feedback_grower_label": "កសិករ"
   },
   "adminCommands": {
     "assistant": "ពាក្យបញ្ជាអ្នកគ្រប់គ្រង",

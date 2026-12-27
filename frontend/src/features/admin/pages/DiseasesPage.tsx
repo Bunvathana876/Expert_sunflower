@@ -183,14 +183,19 @@ export function DiseasesPage(): React.JSX.Element {
         </div>
       ) : (
         <div className="sf-glass-card overflow-hidden border border-slate-200/80 dark:border-slate-800">
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto"
+            role="region"
+            aria-label={t("admin.diseases_title")}
+            tabIndex={0}
+          >
             <table className="sf-table">
               <thead>
                 <tr>
-                  <th>{t("admin.col_name")}</th>
-                  <th>{t("admin.col_pathogen")}</th>
-                  <th>{t("admin.col_status")}</th>
-                  <th style={{ textAlign: "right" }}>{t("admin.col_actions")}</th>
+                  <th scope="col">{t("admin.col_name")}</th>
+                  <th scope="col">{t("admin.col_pathogen")}</th>
+                  <th scope="col">{t("admin.col_status")}</th>
+                  <th scope="col" style={{ textAlign: "right" }}>{t("admin.col_actions")}</th>
                 </tr>
               </thead>
               <tbody>

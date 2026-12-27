@@ -14,10 +14,10 @@ import {
   Microscope,
   Leaf,
   Database,
-  Sparkles,
+  Sliders,
   Download,
 } from "lucide-react";
-import { useAnalyticsOverview } from "../hooks";
+import { useAnalyticsOverview, useRulesets } from "../hooks";
 import { apiFetch } from "@/api/client";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -38,6 +38,10 @@ interface SystemStats {
 export function OverviewPage(): React.JSX.Element {
   const { t } = useTranslation();
   const { data, isLoading, isError, refetch } = useAnalyticsOverview();
+  const { data: rulesetsData } = useRulesets();
+
+  const activeRuleset = rulesetsData?.items.find((r) => r.is_active) ?? rulesetsData?.items[0] ?? null;
+  const rulesetsCount = rulesetsData?.items.length ?? 0;
 
   const { data: stats } = useQuery({
     queryKey: ["system-stats"],
@@ -130,13 +134,13 @@ export function OverviewPage(): React.JSX.Element {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Database size={18} className="text-amber-500" />
+            <Database size={18} className="text-amber-500" aria-hidden="true" />
             <h2 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white">
-              Knowledge Base Inventory & Diagnostics
+              {t("admin.kb_section_title")}
             </h2>
           </div>
           <span className="text-[0.68rem] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-            System Assets
+            {t("admin.kb_section_tag")}
           </span>
         </div>
 
@@ -145,32 +149,34 @@ export function OverviewPage(): React.JSX.Element {
           <div className="sf-glass-card bg-white/85 dark:bg-[#2A3420]/80 backdrop-blur-md p-5 space-y-3 border border-stone-200/80 dark:border-white/10 shadow-lg rounded-2xl relative overflow-hidden group">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">
-                Total Diseases
+                {t("admin.kb_total_diseases")}
               </span>
               <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-400 flex items-center justify-center border border-amber-500/30">
-                <Microscope size={19} />
+                <Microscope size={19} aria-hidden="true" />
               </div>
             </div>
 
             <div className="flex items-baseline gap-2">
-              <div className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white font-mono">
-                {stats?.total_diseases ?? 5}
+              <div className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white font-mono tabular-nums">
+                {stats?.total_diseases ?? "—"}
               </div>
-              <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                {stats?.published_diseases ?? 5} Published
-              </span>
+              {stats && (
+                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  {t("admin.kb_published_count", { count: stats.published_diseases })}
+                </span>
+              )}
             </div>
 
             <div className="flex items-center justify-between pt-1 border-t border-stone-200/60 dark:border-white/10 text-xs">
               <span className="text-[0.7rem] text-gray-500 dark:text-gray-400 font-medium">
-                Fungal, bacterial & viral
+                {t("admin.kb_diseases_desc")}
               </span>
               <Link
                 to="/admin/diseases"
-                className="font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
+                className="font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 no-print"
               >
-                <span>Manage</span>
-                <ArrowRight size={12} />
+                <span>{t("admin.kb_manage")}</span>
+                <ArrowRight size={12} aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -179,32 +185,32 @@ export function OverviewPage(): React.JSX.Element {
           <div className="sf-glass-card bg-white/85 dark:bg-[#2A3420]/80 backdrop-blur-md p-5 space-y-3 border border-stone-200/80 dark:border-white/10 shadow-lg rounded-2xl relative overflow-hidden group">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">
-                Total Symptoms
+                {t("admin.kb_total_symptoms")}
               </span>
               <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/30">
-                <Leaf size={19} />
+                <Leaf size={19} aria-hidden="true" />
               </div>
             </div>
 
             <div className="flex items-baseline gap-2">
-              <div className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white font-mono">
-                {stats?.total_symptoms ?? 20}
+              <div className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white font-mono tabular-nums">
+                {stats?.total_symptoms ?? "—"}
               </div>
               <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
-                8 Plant Zones
+                {t("admin.kb_plant_zones")}
               </span>
             </div>
 
             <div className="flex items-center justify-between pt-1 border-t border-stone-200/60 dark:border-white/10 text-xs">
               <span className="text-[0.7rem] text-gray-500 dark:text-gray-400 font-medium">
-                Leaf, stem, head, root, etc.
+                {t("admin.kb_symptoms_desc")}
               </span>
               <Link
                 to="/admin/symptoms"
-                className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
+                className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 no-print"
               >
-                <span>Manage</span>
-                <ArrowRight size={12} />
+                <span>{t("admin.kb_manage")}</span>
+                <ArrowRight size={12} aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -213,32 +219,34 @@ export function OverviewPage(): React.JSX.Element {
           <div className="sf-glass-card bg-white/85 dark:bg-[#2A3420]/80 backdrop-blur-md p-5 space-y-3 border border-stone-200/80 dark:border-white/10 shadow-lg rounded-2xl relative overflow-hidden group">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">
-                Expert Scoring Rules
+                {t("admin.kb_scoring_rules")}
               </span>
               <div className="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-700 dark:text-blue-400 flex items-center justify-center border border-blue-500/30">
-                <Sparkles size={19} />
+                <Sliders size={19} aria-hidden="true" />
               </div>
             </div>
 
-            <div className="flex items-baseline gap-2">
-              <div className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white font-mono">
-                16 Rules
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <div className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white font-mono tabular-nums">
+                {activeRuleset?.version ?? "—"}
               </div>
-              <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">
-                v2026.09.1
-              </span>
+              {rulesetsCount > 0 && (
+                <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 tabular-nums">
+                  {t("admin.kb_ruleset_versions", { count: rulesetsCount })}
+                </span>
+              )}
             </div>
 
             <div className="flex items-center justify-between pt-1 border-t border-stone-200/60 dark:border-white/10 text-xs">
-              <span className="text-[0.7rem] text-gray-500 dark:text-gray-400 font-medium">
-                Weighted Evidence v1
+              <span className="text-[0.7rem] text-gray-500 dark:text-gray-400 font-mono truncate max-w-[10rem]">
+                {activeRuleset?.algorithm ?? "weighted_normalized_v1"}
               </span>
               <Link
-                to="/admin/symptoms"
-                className="font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
+                to="/admin/rulesets"
+                className="font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 shrink-0 no-print"
               >
-                <span>View Weights</span>
-                <ArrowRight size={12} />
+                <span>{t("admin.kb_open_simulator")}</span>
+                <ArrowRight size={12} aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -254,15 +262,15 @@ export function OverviewPage(): React.JSX.Element {
               {t("admin.stat_checks_today")}
             </span>
             <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400 flex items-center justify-center">
-              <Activity size={18} />
+              <Activity size={18} aria-hidden="true" />
             </div>
           </div>
-          <div className="text-3xl font-extrabold text-gray-900 dark:text-white font-mono">
+          <div className="text-3xl font-extrabold text-gray-900 dark:text-white font-mono tabular-nums">
             {data.checks_today}
           </div>
           <div className="flex items-center gap-1 text-[0.7rem] text-amber-700 dark:text-amber-400 font-semibold">
-            <TrendingUp size={12} />
-            <span>Active monitoring</span>
+            <TrendingUp size={12} aria-hidden="true" />
+            <span>{t("admin.kpi_active_monitoring")}</span>
           </div>
         </div>
 
@@ -273,14 +281,14 @@ export function OverviewPage(): React.JSX.Element {
               {t("admin.stat_checks_total")}
             </span>
             <div className="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-700 dark:text-blue-400 flex items-center justify-center">
-              <Layers size={18} />
+              <Layers size={18} aria-hidden="true" />
             </div>
           </div>
-          <div className="text-3xl font-extrabold text-gray-900 dark:text-white font-mono">
+          <div className="text-3xl font-extrabold text-gray-900 dark:text-white font-mono tabular-nums">
             {data.checks_total}
           </div>
           <div className="text-[0.7rem] text-gray-500 dark:text-gray-400">
-            Lifetime session diagnostics
+            {t("admin.kpi_lifetime_checks")}
           </div>
         </div>
 
@@ -291,14 +299,14 @@ export function OverviewPage(): React.JSX.Element {
               {t("admin.stat_no_match_patterns")}
             </span>
             <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400 flex items-center justify-center">
-              <HelpCircle size={18} />
+              <HelpCircle size={18} aria-hidden="true" />
             </div>
           </div>
-          <div className="text-3xl font-extrabold text-amber-600 dark:text-amber-400 font-mono">
+          <div className="text-3xl font-extrabold text-amber-600 dark:text-amber-400 font-mono tabular-nums">
             {data.no_match_patterns.length}
           </div>
           <div className="text-[0.7rem] text-gray-500 dark:text-gray-400">
-            Unclassified symptom clusters
+            {t("admin.kpi_unclassified_clusters")}
           </div>
         </div>
 
@@ -309,25 +317,25 @@ export function OverviewPage(): React.JSX.Element {
               {t("admin.stat_pending_feedback")}
             </span>
             <div className="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-400 flex items-center justify-center">
-              <MessageSquare size={18} />
+              <MessageSquare size={18} aria-hidden="true" />
             </div>
           </div>
           <div className="flex items-baseline justify-between">
-            <div className="text-3xl font-extrabold text-gray-900 dark:text-white font-mono">
+            <div className="text-3xl font-extrabold text-gray-900 dark:text-white font-mono tabular-nums">
               {data.pending_feedback_count}
             </div>
             {data.pending_feedback_count > 0 && (
               <Link
                 to="/admin/feedback"
-                className="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
+                className="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 no-print"
               >
                 <span>{t("admin.view_queue")}</span>
-                <ArrowRight size={12} />
+                <ArrowRight size={12} aria-hidden="true" />
               </Link>
             )}
           </div>
           <div className="text-[0.7rem] text-gray-500 dark:text-gray-400">
-            Awaiting agronomist review
+            {t("admin.kpi_awaiting_review")}
           </div>
         </div>
       </div>
@@ -378,11 +386,11 @@ export function OverviewPage(): React.JSX.Element {
                 className="p-3.5 rounded-xl bg-stone-50/80 dark:bg-[#1E2615]/70 border border-stone-200/70 dark:border-white/10 space-y-2 shadow-xs"
               >
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-amber-600 dark:text-amber-400 font-mono">
-                    Pattern #{idx + 1}
+                  <span className="font-bold text-amber-600 dark:text-amber-400 font-mono tabular-nums">
+                    {t("admin.pattern_label", { index: idx + 1 })}
                   </span>
-                  <span className="text-[0.7rem] text-gray-500 dark:text-gray-400 font-medium">
-                    {t("admin.pattern_frequency", { count: p.count })}
+                  <span className="text-[0.7rem] text-gray-500 dark:text-gray-400 font-medium tabular-nums">
+                    {p.count} {t("admin.pattern_frequency", { count: p.count })}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">

@@ -138,27 +138,32 @@ export function FeedbackPage(): React.JSX.Element {
         </div>
       ) : (
         <div className="sf-card p-0 overflow-hidden shadow-sm border border-[var(--color-border)]">
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto"
+            role="region"
+            aria-label={t("admin.feedback_queue_title")}
+            tabIndex={0}
+          >
             <table className="sf-table w-full">
               <thead>
                 <tr>
-                  <th className="font-semibold text-xs uppercase tracking-wider text-[var(--color-text-muted)] py-3.5 px-4">
+                  <th scope="col" className="font-semibold text-xs uppercase tracking-wider text-[var(--color-text-muted)] py-3.5 px-4">
                     {t("admin.col_subject")}
                   </th>
-                  <th className="font-semibold text-xs uppercase tracking-wider text-[var(--color-text-muted)] py-3.5 px-4">
+                  <th scope="col" className="font-semibold text-xs uppercase tracking-wider text-[var(--color-text-muted)] py-3.5 px-4">
                     {t("admin.col_message")}
                   </th>
-                  <th className="font-semibold text-xs uppercase tracking-wider text-[var(--color-text-muted)] py-3.5 px-4">
+                  <th scope="col" className="font-semibold text-xs uppercase tracking-wider text-[var(--color-text-muted)] py-3.5 px-4">
                     {t("admin.col_session")}
                   </th>
-                  <th className="font-semibold text-xs uppercase tracking-wider text-[var(--color-text-muted)] py-3.5 px-4">
+                  <th scope="col" className="font-semibold text-xs uppercase tracking-wider text-[var(--color-text-muted)] py-3.5 px-4">
                     {t("admin.col_status")}
                   </th>
-                  <th className="font-semibold text-xs uppercase tracking-wider text-[var(--color-text-muted)] py-3.5 px-4">
+                  <th scope="col" className="font-semibold text-xs uppercase tracking-wider text-[var(--color-text-muted)] py-3.5 px-4">
                     {t("admin.col_date")}
                   </th>
                   {hasPermission("feedback:resolve") && (
-                    <th className="font-semibold text-xs uppercase tracking-wider text-[var(--color-text-muted)] py-3.5 px-4 text-right">
+                    <th scope="col" className="font-semibold text-xs uppercase tracking-wider text-[var(--color-text-muted)] py-3.5 px-4 text-right">
                       {t("admin.col_actions")}
                     </th>
                   )}
@@ -173,8 +178,10 @@ export function FeedbackPage(): React.JSX.Element {
                       </div>
                       {item.user_name && (
                         <div className="flex items-center gap-1 text-xs text-[var(--color-text-muted)] mt-0.5">
-                          <User className="w-3 h-3 opacity-60" />
-                          <span>Grower: {item.user_name}</span>
+                          <User className="w-3 h-3 opacity-60" aria-hidden="true" />
+                          <span>
+                            {t("admin.feedback_grower_label")}: {item.user_name}
+                          </span>
                         </div>
                       )}
                     </td>
