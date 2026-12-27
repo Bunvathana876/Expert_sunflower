@@ -1,6 +1,6 @@
 # Sunflower Expert System — Step-by-Step Update Roadmap
 
-> **Audit Date:** 2026-12-15  
+> **Audit Date:** 2026-12-27  
 > **System Version:** `0.1.0` (Ruleset `2026.09.1`, Alembic `0004`)  
 > **Purpose:** Actionable, prioritized checklist of recommended system upgrades based on a full inspection of the backend, frontend, database, CI/CD, and cloud deployment setup. Check off items (`- [x]`) as you complete them.
 
@@ -10,7 +10,7 @@
 
 - **Clean layered architecture:** FastAPI async backend (`routes -> services -> repositories -> models`) with a pure, isolated rule-based diagnosis engine (`backend/app/services/engine/scoring.py`).
 - **Strong security foundation:** Argon2id password hashing, HttpOnly refresh token rotation families, CSRF token validation, PostgreSQL advisory-lock rate limiting, hardened CSP/security headers, and structured audit logging.
-- **Full bilingual parity:** `frontend/src/locales/en.json` and `frontend/src/locales/km.json` are 100% synchronized (**683 keys each**).
+- **Full bilingual parity:** `frontend/src/locales/en.json` and `frontend/src/locales/km.json` are 100% synchronized and enforced by an automated Vitest parity check.
 - **Offline-first PWA:** Service Worker caching (`vite-plugin-pwa`), IndexedDB offline diagnosis queue, and lazy-loaded route chunks.
 - **Automated CI pipeline:** Ruff lint, Alembic upgrade/downgrade round-trip, Pytest on PostgreSQL 16, ESLint, TypeScript check, Vitest, Playwright auth E2E, `pip-audit` / `npm audit`, and multi-stage Docker validation.
 
@@ -99,7 +99,7 @@
     4. Add `admin-catalog.spec.ts`: sign in as admin -> create/edit/delete a draft disease or symptom.
 
 ### 2.3 Add Automated i18n Key Parity Test
-- [ ] Add a Vitest test asserting `en.json` and `km.json` have identical keys.
+- [x] Add a Vitest test asserting `en.json` and `km.json` have identical keys.
   - **Why:** Both files currently have 683 matching keys. A 20-line automated test guarantees future UI updates never ship missing Khmer or English labels.
   - **Files:** `frontend/src/i18n/__tests__/i18n.test.tsx`
   - **Steps:**
@@ -119,7 +119,7 @@
 ## Phase 3 — Frontend UX, Resilience & Accessibility
 
 ### 3.1 Add Global Error Boundary and 404 Not Found Page
-- [ ] Wrap the app in a React `ErrorBoundary` and add a catch-all `*` route in `router.tsx`.
+- [x] Wrap the app in a React `ErrorBoundary` and add a catch-all `*` route in `router.tsx`.
   - **Why:** `frontend/src/App.tsx` and `frontend/src/router.tsx` currently lack a branded error boundary and a 404 page. Mistyped URLs or unexpected component crashes show raw router errors.
   - **Files:** `frontend/src/App.tsx`, `frontend/src/router.tsx`, `frontend/src/components/ui/ErrorBoundary.tsx` (new), `frontend/src/features/NotFoundPage.tsx` (new)
   - **Steps:**
@@ -136,7 +136,7 @@
     2. Avoid jarring mid-form reloads during SW updates.
 
 ### 3.3 Verify Khmer PDF Report Rendering & Add Print Stylesheet Fallback
-- [ ] Test `jspdf` + `html2canvas` PDF exports in Khmer (`km`) across mobile Safari and Android Chrome, and add `@media print` CSS.
+- [x] Ensure `document.fonts.ready` completes before `html2canvas` PDF exports and add `@media print` CSS fallback (plus Khmer-safe BOM CSV exports across grower history and admin tables).
   - **Why:** Khmer script uses complex ligatures and stacked consonants that can clip or break in canvas-to-PDF rendering on some mobile devices.
   - **Files:** `frontend/src/features/diagnosis/components/` (report modal), `frontend/src/styles/`
   - **Steps:**
@@ -180,7 +180,7 @@
     5. Build `/forgot-password` and `/reset-password` pages in the frontend.
 
 ### 4.3 Active Session Management ("Log Out All Devices")
-- [ ] Let users view active sessions and revoke all sessions from `/profile`.
+- [x] Let users view active sessions and revoke all sessions from `/profile`.
   - **Why:** Refresh token families are already tracked in PostgreSQL; exposing session revocation gives users self-service account security if a field tablet or phone is lost.
   - **Files:** `backend/app/api/v1/routes/auth.py`, `backend/app/services/auth.py`, `frontend/src/features/auth/pages/ProfilePage.tsx`
   - **Steps:**
@@ -188,7 +188,7 @@
     2. Add a "Security & Active Sessions" card to `ProfilePage.tsx`.
 
 ### 4.4 Agronomist Ruleset Sandbox ("What-If" Weight Simulator)
-- [ ] Add an interactive test simulator inside `/admin/rulesets` to test weight adjustments before publishing.
+- [x] Add an interactive test simulator inside `/admin/rulesets` to test ruleset parameter adjustments before publishing.
   - **Why:** Allows agronomists to safely test how changing a symptom's weight, `is_required`, or `is_pathognomonic` flag affects diagnosis rankings without touching the live ruleset.
   - **Files:** `backend/app/api/v1/routes/admin.py`, `backend/app/services/engine/scoring.py`, `frontend/src/features/admin/pages/RulesetsPage.tsx`
   - **Steps:**
