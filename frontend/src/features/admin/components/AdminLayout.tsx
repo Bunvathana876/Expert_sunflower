@@ -7,6 +7,7 @@ import {
   Microscope,
   Leaf,
   MessageSquare,
+  Sliders,
   Users,
   ShieldCheck,
   ArrowLeft,
@@ -60,6 +61,12 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     labelKey: "admin.nav_feedback",
     icon: MessageSquare,
     permission: "feedback:read",
+  },
+  {
+    to: "/admin/rulesets",
+    labelKey: "admin.nav_rulesets",
+    icon: Sliders,
+    permission: "disease:update",
   },
   {
     to: "/admin/users",

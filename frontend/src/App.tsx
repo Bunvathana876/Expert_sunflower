@@ -1,4 +1,5 @@
 import { RouterProvider } from "react-router";
+import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { AuthProvider } from "./features/auth";
 import { router } from "./router";
 
@@ -17,8 +18,10 @@ export default function App() {
   };
 
   return (
-    <AuthProvider onSessionExpired={handleSessionExpired}>
-      <RouterProvider router={router} />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider onSessionExpired={handleSessionExpired}>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }

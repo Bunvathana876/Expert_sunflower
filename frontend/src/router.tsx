@@ -48,6 +48,9 @@ const RegisterPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import("./features/auth/pages/ProfilePage").then((m) => ({ default: m.ProfilePage })),
 );
+const NotFoundPage = lazy(() =>
+  import("./features/NotFoundPage").then((m) => ({ default: m.NotFoundPage })),
+);
 
 // Admin & Agronomist pages
 const AdminLayout = lazy(() =>
@@ -174,6 +177,10 @@ export const router = createBrowserRouter([
         path: "/register",
         element: <RegisterPage />,
       },
+      {
+        path: "*",
+        element: <NotFoundPage />,
+      },
     ],
   },
   {
@@ -215,6 +222,10 @@ export const router = createBrowserRouter([
       {
         path: "rulesets",
         element: <AdminRulesetsPage />,
+      },
+      {
+        path: "*",
+        element: <NotFoundPage />,
       },
     ],
   },

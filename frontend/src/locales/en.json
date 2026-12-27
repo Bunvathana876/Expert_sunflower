@@ -730,5 +730,16 @@
     "tip_desc": "Use the symptom checker to explore possible causes, then add the findings to your notes.",
     "add_result": "Add to field journal",
     "result_note": "Possible match: {{disease}}. Match score: {{confidence}}%. Follow-up observation:"
+  },
+  "error_boundary": {
+    "title": "Something went wrong",
+    "description": "An unexpected display error occurred. Reload the page or return to the home screen to continue safely.",
+    "reload": "Reload page",
+    "go_home": "Go home"
+  },
+  "not_found": {
+    "title": "Page not found",
+    "description": "The page you are looking for may have moved or does not exist. Choose a destination below to continue.",
+    "back_home": "Back to home"
   }
 }

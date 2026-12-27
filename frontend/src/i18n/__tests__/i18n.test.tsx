@@ -1,7 +1,22 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LanguageToggle } from "@/components/ui/LanguageToggle";
+import en from "@/locales/en.json";
+import km from "@/locales/km.json";
 import i18n from "../index";
+
+function flattenKeys(obj: Record<string, unknown>, prefix = ""): string[] {
+  const keys: string[] = [];
+  for (const [key, value] of Object.entries(obj)) {
+    const next = prefix ? `${prefix}.${key}` : key;
+    if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+      keys.push(...flattenKeys(value as Record<string, unknown>, next));
+    } else {
+      keys.push(next);
+    }
+  }
+  return keys;
+}
 
 afterEach(async () => {
   cleanup();
@@ -39,5 +54,16 @@ describe("translations", () => {
     );
     expect(container.querySelector("img")).toBeNull();
     expect(container.textContent).toContain(unsafeName);
+  });
+
+  it("maintains 100% key parity between en.json and km.json", () => {
+    const enKeys = new Set(flattenKeys(en));
+    const kmKeys = new Set(flattenKeys(km));
+
+    const missingInKm = [...enKeys].filter((k) => !kmKeys.has(k)).sort();
+    const missingInEn = [...kmKeys].filter((k) => !enKeys.has(k)).sort();
+
+    expect(missingInKm).toEqual([]);
+    expect(missingInEn).toEqual([]);
   });
 });
