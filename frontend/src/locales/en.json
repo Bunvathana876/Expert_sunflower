@@ -306,7 +306,14 @@
     "empty_desc": "You have not saved any diagnosis sessions yet. Start checking your crops to track your history.",
     "no_disease_match": "Inconclusive diagnosis",
     "no_match": "No match",
-    "symptoms_count": "{{count}} symptoms evaluated"
+    "symptoms_count": "{{count}} symptoms evaluated",
+    "search_placeholder": "Filter by disease name...",
+    "filter_all": "All",
+    "filter_matched": "Matched",
+    "filter_no_match": "No Match",
+    "export_csv": "Export CSV",
+    "no_filtered_results": "No diagnoses on this page match your filter.",
+    "clear_filters": "Clear filters"
   },
   "feedback": {
     "title": "Agronomist Feedback & Support",
@@ -563,7 +570,9 @@
     "col_session": "Session",
     "pagination_showing_pages": "Page {{page}} of {{totalPages}} ({{total}} items)",
     "pagination_prev": "Previous",
-    "pagination_next": "Next"
+    "pagination_next": "Next",
+    "export_csv": "Export CSV",
+    "export_analytics_csv": "Export Analytics CSV"
   },
   "profile": {
     "title": "Account & Profile",

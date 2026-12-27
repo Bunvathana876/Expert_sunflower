@@ -1,22 +1,57 @@
 import type React from "react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, Stethoscope, LogIn, Calendar } from "lucide-react";
+import { ChevronRight, Stethoscope, LogIn, Calendar, Search, Download } from "lucide-react";
 import { SunflowerIcon } from "@/components/ui/SunflowerIcon";
 import { useAuth } from "@/features/auth";
 import { useHistory } from "../hooks";
 import { PercentageVisualization } from "@/components/ui/PercentageVisualization";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { downloadCsv } from "@/lib/exportCsv";
+
+type OutcomeFilter = "all" | "matched" | "no_match";
 
 export function HistoryPage(): React.JSX.Element {
   const { t } = useTranslation();
   const { isAuthenticated, isLoading: isAuthLoading, user } = useAuth();
   const [page, setPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [outcomeFilter, setOutcomeFilter] = useState<OutcomeFilter>("all");
   const pageSize = 10;
 
   const { data, isLoading, isError, refetch } = useHistory(page, pageSize);
+
+  const filteredItems = useMemo(() => {
+    const items = data?.items ?? [];
+    const q = searchQuery.trim().toLowerCase();
+    return items.filter((session) => {
+      if (outcomeFilter !== "all" && session.outcome !== outcomeFilter) return false;
+      if (!q) return true;
+      const name = (session.top_disease?.name ?? "").toLowerCase();
+      const slug = (session.top_disease?.slug ?? "").toLowerCase();
+      return name.includes(q) || slug.includes(q);
+    });
+  }, [data?.items, outcomeFilter, searchQuery]);
+
+  const handleExportCsv = () => {
+    if (filteredItems.length === 0) return;
+    const today = new Date().toISOString().slice(0, 10);
+    downloadCsv(
+      `sunflower-diagnosis-history-${today}.csv`,
+      ["Session ID", "Date", "Outcome", "Top Disease", "Confidence (%)", "Symptoms Count", "Locale"],
+      filteredItems.map((s) => [
+        s.id,
+        new Date(s.created_at).toISOString(),
+        s.outcome,
+        s.top_disease?.name ?? t("history.no_disease_match"),
+        s.top_confidence !== null ? Math.round(s.top_confidence * 100) : "",
+        s.symptom_count,
+        s.locale,
+      ]),
+    );
+  };
 
   if (isAuthLoading && !user) {
     return (
@@ -61,20 +96,79 @@ export function HistoryPage(): React.JSX.Element {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       {/* Header Glass Card */}
-      <div className="sf-glass-card bg-white/85 dark:bg-[#2A3420]/80 backdrop-blur-md border border-stone-200/80 dark:border-white/10 shadow-lg rounded-2xl p-6 sm:p-8">
-        <div className="flex items-center gap-3.5 mb-2">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/15 dark:bg-amber-400/15 border border-amber-500/30 flex items-center justify-center p-2 shrink-0 shadow-xs">
-            <SunflowerIcon name="history" size={32} className="w-full h-full object-contain" alt="" />
+      <div className="sf-glass-card bg-white/85 dark:bg-[#2A3420]/80 backdrop-blur-md border border-stone-200/80 dark:border-white/10 shadow-lg rounded-2xl p-6 sm:p-8 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/15 dark:bg-amber-400/15 border border-amber-500/30 flex items-center justify-center p-2 shrink-0 shadow-xs">
+              <SunflowerIcon name="history" size={32} className="w-full h-full object-contain" alt="" />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+                {t("history.title")}
+              </h1>
+              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+                {t("history.subtitle")}
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-              {t("history.title")}
-            </h1>
-            <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
-              {t("history.subtitle")}
-            </p>
-          </div>
+
+          {data && data.items.length > 0 && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={filteredItems.length === 0}
+              className="sf-btn sf-btn--secondary sf-btn--sm inline-flex items-center gap-1.5 self-start sm:self-auto no-print"
+            >
+              <Download size={14} aria-hidden="true" />
+              <span>{t("history.export_csv")}</span>
+            </button>
+          )}
         </div>
+
+        {/* Search & Outcome Filters */}
+        {data && data.items.length > 0 && (
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2 border-t border-stone-200/70 dark:border-white/10 no-print">
+            <div className="relative flex-1">
+              <Search
+                size={15}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t("history.search_placeholder")}
+                aria-label={t("history.search_placeholder")}
+                className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm rounded-xl bg-white dark:bg-[#1B2413] border border-stone-200 dark:border-white/15 focus:border-amber-500 outline-none"
+              />
+            </div>
+
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-stone-100/80 dark:bg-[#1B2413] border border-stone-200/80 dark:border-white/10 self-start sm:self-auto">
+              {(
+                [
+                  { id: "all", label: t("history.filter_all") },
+                  { id: "matched", label: t("history.filter_matched") },
+                  { id: "no_match", label: t("history.filter_no_match") },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={outcomeFilter === opt.id}
+                  onClick={() => setOutcomeFilter(opt.id)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                    outcomeFilter === opt.id
+                      ? "bg-amber-500 text-slate-950 shadow-xs"
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {isLoading ? (
@@ -105,8 +199,25 @@ export function HistoryPage(): React.JSX.Element {
         </div>
       ) : (
         <div className="space-y-4">
+          {filteredItems.length === 0 ? (
+            <div className="sf-glass-card bg-white/85 dark:bg-[#2A3420]/80 backdrop-blur-md border border-stone-200/80 dark:border-white/10 shadow-md rounded-2xl p-8 text-center space-y-3">
+              <p className="text-sm text-gray-600 dark:text-gray-300">
+                {t("history.no_filtered_results")}
+              </p>
+              <button
+                type="button"
+                className="sf-btn sf-btn--secondary sf-btn--sm"
+                onClick={() => {
+                  setSearchQuery("");
+                  setOutcomeFilter("all");
+                }}
+              >
+                {t("history.clear_filters")}
+              </button>
+            </div>
+          ) : (
           <div className="space-y-3">
-            {data.items.map((session) => {
+            {filteredItems.map((session) => {
               const formattedDate = new Date(session.created_at).toLocaleDateString(undefined, {
                 year: "numeric",
                 month: "short",
@@ -161,6 +272,7 @@ export function HistoryPage(): React.JSX.Element {
               );
             })}
           </div>
+          )}
 
           {/* Pagination */}
           {totalPages > 1 && (

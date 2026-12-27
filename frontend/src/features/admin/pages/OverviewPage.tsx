@@ -15,11 +15,13 @@ import {
   Leaf,
   Database,
   Sparkles,
+  Download,
 } from "lucide-react";
 import { useAnalyticsOverview } from "../hooks";
 import { apiFetch } from "@/api/client";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { downloadCsv } from "@/lib/exportCsv";
 
 const LazyOverviewChartsSection = lazy(() =>
   import("../components/OverviewChartsSection").then((m) => ({
@@ -72,19 +74,56 @@ export function OverviewPage(): React.JSX.Element {
     );
   }
 
+  const handleExportAnalyticsCsv = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const rows: (string | number)[][] = [
+      ["Summary", "Checks Today", data.checks_today, ""],
+      ["Summary", "Total Checks", data.checks_total, ""],
+      ["Summary", "Pending Feedback", data.pending_feedback_count, ""],
+      ["Summary", "Unmatched Patterns", data.no_match_patterns.length, ""],
+      ["Summary", "Total Diseases", stats?.total_diseases ?? "", ""],
+      ["Summary", "Published Diseases", stats?.published_diseases ?? "", ""],
+      ["Summary", "Total Symptoms", stats?.total_symptoms ?? "", ""],
+      ...data.checks_trend_30d.map((d) => ["30d Trend", d.date, d.count, ""]),
+      ...data.top_symptoms.map((s) => ["Top Symptom", s.label, s.count, s.code]),
+      ...data.no_match_patterns.map((p, i) => [
+        "No-Match Pattern",
+        `Pattern #${i + 1}`,
+        p.count,
+        p.symptoms.join("; "),
+      ]),
+    ];
+    downloadCsv(
+      `sunflower-analytics-${today}.csv`,
+      ["Section", "Metric / Label", "Count", "Details"],
+      rows,
+    );
+  };
+
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="sf-glass-card bg-white/85 dark:bg-[#2A3420]/80 backdrop-blur-md border border-stone-200/80 dark:border-white/10 shadow-lg rounded-2xl p-6 sm:p-8">
-        <div className="flex items-center gap-2 mb-1">
-          <BarChart3 size={24} className="text-amber-500 shrink-0" />
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-            {t("admin.overview_title")}
-          </h1>
+      <div className="sf-glass-card bg-white/85 dark:bg-[#2A3420]/80 backdrop-blur-md border border-stone-200/80 dark:border-white/10 shadow-lg rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <BarChart3 size={24} className="text-amber-500 shrink-0" aria-hidden="true" />
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+              {t("admin.overview_title")}
+            </h1>
+          </div>
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+            {t("admin.overview_subtitle")}
+          </p>
         </div>
-        <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
-          {t("admin.overview_subtitle")}
-        </p>
+
+        <button
+          type="button"
+          onClick={handleExportAnalyticsCsv}
+          className="sf-btn sf-btn--secondary sf-btn--sm inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 no-print"
+        >
+          <Download size={15} aria-hidden="true" />
+          <span>{t("admin.export_analytics_csv")}</span>
+        </button>
       </div>
 
       {/* Knowledge Base Assets & System Totals */}

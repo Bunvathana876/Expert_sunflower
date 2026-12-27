@@ -306,7 +306,14 @@
     "empty_desc": "អ្នកមិនទាន់បានរក្សាទុកការធ្វើរោគវិនិច្ឆ័យនៅឡើយទេ។ ចាប់ផ្តើមពិនិត្យដំណាំរបស់អ្នកដើម្បីតាមដានប្រវត្តិ។",
     "no_disease_match": "ការវិនិច្ឆ័យមិនច្បាស់លាស់",
     "no_match": "មិនត្រូវគ្នា",
-    "symptoms_count": "បានវាយតម្លៃ {{count}} រោគសញ្ញា"
+    "symptoms_count": "បានវាយតម្លៃ {{count}} រោគសញ្ញា",
+    "search_placeholder": "ស្វែងរកតាមឈ្មោះជំងឺ...",
+    "filter_all": "ទាំងអស់",
+    "filter_matched": "ត្រូវគ្នា",
+    "filter_no_match": "មិនត្រូវគ្នា",
+    "export_csv": "នាំចេញ CSV",
+    "no_filtered_results": "មិនមានប្រវត្តិវិនិច្ឆ័យណាត្រូវនឹងតម្រងរបស់អ្នកទេ។",
+    "clear_filters": "សម្អាតតម្រង"
   },
   "feedback": {
     "title": "មតិកែលម្អ និងជំនួយពីអ្នកជំនាញ",
@@ -553,7 +560,9 @@
     "col_session": "វគ្គ",
     "pagination_showing_pages": "ទំព័រទី {{page}} នៃ {{totalPages}} (សរុប {{total}} ធាតុ)",
     "pagination_prev": "មុន",
-    "pagination_next": "បន្ទាប់"
+    "pagination_next": "បន្ទាប់",
+    "export_csv": "នាំចេញ CSV",
+    "export_analytics_csv": "នាំចេញទិន្នន័យវិភាគ CSV"
   },
   "adminCommands": {
     "assistant": "ពាក្យបញ្ជាអ្នកគ្រប់គ្រង",

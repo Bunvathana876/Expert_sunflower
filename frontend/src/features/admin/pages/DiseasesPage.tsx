@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Microscope,
   Loader2,
+  Download,
 } from "lucide-react";
 import { useDiseases } from "@/features/diseases/hooks";
 import { useUpdateDisease, useDeleteDisease } from "../hooks";
@@ -21,6 +22,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { downloadCsv } from "@/lib/exportCsv";
 import type { DiseaseListItem } from "@/types/api";
 
 export function DiseasesPage(): React.JSX.Element {
@@ -66,13 +68,30 @@ export function DiseasesPage(): React.JSX.Element {
 
   const totalPages = data ? Math.ceil(data.total / pageSize) : 1;
 
+  const handleExportCsv = () => {
+    if (!data || data.items.length === 0) return;
+    const today = new Date().toISOString().slice(0, 10);
+    downloadCsv(
+      `sunflower-diseases-${today}.csv`,
+      ["ID", "Name", "Slug", "Pathogen Type", "Status", "Description"],
+      data.items.map((d) => [
+        d.id,
+        d.name,
+        d.slug,
+        d.pathogen_type,
+        d.is_published ? "published" : "draft",
+        d.description ?? "",
+      ]),
+    );
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Microscope size={22} className="text-amber-500" />
+            <Microscope size={22} className="text-amber-500" aria-hidden="true" />
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
               {t("admin.diseases_title")}
             </h1>
@@ -82,15 +101,27 @@ export function DiseasesPage(): React.JSX.Element {
           </p>
         </div>
 
-        {hasPermission("disease:create") && (
-          <Link
-            to="/admin/diseases/new"
-            className="sf-btn sf-btn--primary sf-btn--sm self-start sm:self-auto flex items-center gap-1.5 font-bold shadow-xs"
-          >
-            <Plus size={16} />
-            <span>{t("admin.new_disease")}</span>
-          </Link>
-        )}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto no-print">
+          {data && data.items.length > 0 && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="sf-btn sf-btn--secondary sf-btn--sm inline-flex items-center gap-1.5"
+            >
+              <Download size={15} aria-hidden="true" />
+              <span>{t("admin.export_csv")}</span>
+            </button>
+          )}
+          {hasPermission("disease:create") && (
+            <Link
+              to="/admin/diseases/new"
+              className="sf-btn sf-btn--primary sf-btn--sm flex items-center gap-1.5 font-bold shadow-xs"
+            >
+              <Plus size={16} aria-hidden="true" />
+              <span>{t("admin.new_disease")}</span>
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Filters Bar */}

@@ -14,11 +14,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Inbox,
+  Download,
 } from "lucide-react";
 import { useAdminFeedback, useUpdateFeedbackStatus } from "../hooks";
 import { useAuth } from "@/features/auth";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { downloadCsv } from "@/lib/exportCsv";
 import type { FeedbackStatus } from "@/types/api";
 
 const STATUSES: FeedbackStatus[] = ["open", "in_review", "resolved"];
@@ -44,6 +46,24 @@ export function FeedbackPage(): React.JSX.Element {
 
   const totalPages = data ? Math.ceil(data.total / pageSize) : 1;
 
+  const handleExportCsv = () => {
+    if (!data || data.items.length === 0) return;
+    const today = new Date().toISOString().slice(0, 10);
+    downloadCsv(
+      `sunflower-feedback-${today}.csv`,
+      ["ID", "Subject", "Message", "Grower", "Status", "Session ID", "Created At"],
+      data.items.map((item) => [
+        item.id,
+        item.subject,
+        item.message,
+        item.user_name ?? "",
+        item.status,
+        item.diagnosis_session_id ?? "",
+        new Date(item.created_at).toISOString(),
+      ]),
+    );
+  };
+
   return (
     <div className="sf-admin-page max-w-7xl mx-auto">
       {/* Header */}
@@ -51,13 +71,13 @@ export function FeedbackPage(): React.JSX.Element {
         <div>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500/10 dark:bg-amber-400/10 flex items-center justify-center text-amber-600 dark:text-amber-400">
-              <MessageSquare className="w-5 h-5" />
+              <MessageSquare className="w-5 h-5" aria-hidden="true" />
             </div>
             <h1 className="sf-admin-page__title text-2xl font-bold tracking-tight">
               {t("admin.feedback_queue_title")}
             </h1>
             {data && (
-              <span className="sf-badge sf-badge--neutral text-xs font-semibold px-2.5 py-0.5 rounded-full">
+              <span className="sf-badge sf-badge--neutral text-xs font-semibold px-2.5 py-0.5 rounded-full tabular-nums">
                 {data.total} {t("admin.feedback_items", { defaultValue: "reports" })}
               </span>
             )}
@@ -67,10 +87,20 @@ export function FeedbackPage(): React.JSX.Element {
           </p>
         </div>
 
-        {/* Filter Bar */}
-        <div className="flex items-center gap-2">
+        {/* Filter Bar + Export */}
+        <div className="flex flex-wrap items-center gap-2 no-print">
+          {data && data.items.length > 0 && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="sf-btn sf-btn--secondary sf-btn--sm inline-flex items-center gap-1.5"
+            >
+              <Download className="w-4 h-4" aria-hidden="true" />
+              <span>{t("admin.export_csv")}</span>
+            </button>
+          )}
           <div className="relative inline-flex items-center">
-            <Filter className="w-4 h-4 text-[var(--color-text-muted)] absolute left-3 pointer-events-none" />
+            <Filter className="w-4 h-4 text-[var(--color-text-muted)] absolute left-3 pointer-events-none" aria-hidden="true" />
             <select
               className="sf-form-control text-xs font-medium pl-9 pr-8 py-2 rounded-xl bg-[var(--color-bg-card)] border border-[var(--color-border)] shadow-xs cursor-pointer hover:border-amber-500 transition-colors"
               value={statusFilter}

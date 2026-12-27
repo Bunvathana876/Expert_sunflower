@@ -20,6 +20,11 @@ export async function generatePdfFromElement(
     import("html2canvas"),
   ]);
 
+  // Wait for Khmer and Latin webfonts to finish loading before rasterizing
+  if (typeof document !== "undefined" && "fonts" in document) {
+    await document.fonts.ready;
+  }
+
   // Capture high-DPI canvas
   const canvas = await html2canvas(element, {
     scale: 2, // 2x resolution for crisp text & charts

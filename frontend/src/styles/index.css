@@ -2285,3 +2285,50 @@ textarea.sf-form__textarea {
   background-color: rgba(135, 167, 116, 0.65);
 }
 
+/* -------------------------------------------------------------------------
+   Print Stylesheet (Clean diagnostic reports & tables)
+   ------------------------------------------------------------------------- */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  header,
+  footer,
+  nav,
+  aside,
+  .sf-bottom-nav,
+  .studio-skip-link,
+  .no-print,
+  canvas {
+    display: none !important;
+  }
+
+  .sf-main {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .sf-glass-card,
+  .sf-card {
+    background: #ffffff !important;
+    color: #111827 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid #d1d5db !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  a[href]::after {
+    content: none !important;
+  }
+}
+
