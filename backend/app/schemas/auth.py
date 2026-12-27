@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
@@ -54,3 +56,26 @@ class UpdateMeRequest(BaseModel):
     )
     new_password: str | None = Field(default=None, min_length=8, max_length=128)
     current_password: str = Field(min_length=1)
+
+
+class ActiveSessionResponse(BaseModel):
+    """Metadata for a single active refresh-token session family."""
+
+    id: int
+    family_id: str
+    created_at: datetime
+    expires_at: datetime
+    is_current: bool = False
+
+
+class ActiveSessionListResponse(BaseModel):
+    """List of active sessions for the authenticated user."""
+
+    items: list[ActiveSessionResponse]
+    total: int
+
+
+class LogoutAllResponse(BaseModel):
+    """Summary returned after revoking all active user sessions."""
+
+    revoked_sessions: int

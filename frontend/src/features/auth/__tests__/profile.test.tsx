@@ -3,10 +3,12 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { ProfilePage } from "../pages/ProfilePage";
 import * as AuthContextModule from "../context";
+import * as AuthApiModule from "../api";
 import "@/i18n";
 
 describe("ProfilePage", () => {
   const mockUpdateProfile = vi.fn();
+  const mockLogoutAllDevices = vi.fn();
   const mockUser = {
     id: 1,
     email: "admin@example.com",
@@ -18,6 +20,18 @@ describe("ProfilePage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(AuthApiModule, "getActiveSessionsApi").mockResolvedValue({
+      items: [
+        {
+          id: 10,
+          family_id: "fam12345",
+          created_at: "2026-12-27T01:00:00Z",
+          expires_at: "2027-01-26T01:00:00Z",
+          is_current: true,
+        },
+      ],
+      total: 1,
+    });
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       user: mockUser,
       accessToken: "fake-jwt",
@@ -27,6 +41,7 @@ describe("ProfilePage", () => {
       register: vi.fn(),
       updateProfile: mockUpdateProfile,
       logout: vi.fn(),
+      logoutAllDevices: mockLogoutAllDevices,
       refreshSession: vi.fn(),
       hasPermission: (perm: string) => mockUser.permissions.includes(perm),
     });
@@ -106,5 +121,34 @@ describe("ProfilePage", () => {
     });
 
     expect(mockUpdateProfile).not.toHaveBeenCalled();
+  });
+
+  it("displays active sessions and triggers logoutAllDevices on confirmation", async () => {
+    mockLogoutAllDevices.mockResolvedValueOnce(1);
+
+    render(
+      <MemoryRouter>
+        <ProfilePage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Security/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("#fam12345")).toBeInTheDocument();
+      expect(screen.getByText("Current device")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Sign out all devices/i }));
+    const confirmButtons = screen.getAllByRole("button", { name: /Sign out all devices/i });
+    const confirmBtn = confirmButtons[confirmButtons.length - 1];
+    expect(confirmBtn).toBeDefined();
+    if (confirmBtn) {
+      fireEvent.click(confirmBtn);
+    }
+
+    await waitFor(() => {
+      expect(mockLogoutAllDevices).toHaveBeenCalledTimes(1);
+    });
   });
 });

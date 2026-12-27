@@ -21,6 +21,7 @@ function renderWithAuth(
         register: vi.fn(),
         updateProfile: vi.fn(),
         logout: vi.fn(),
+        logoutAllDevices: vi.fn(),
         refreshSession: vi.fn(),
         hasPermission: (code: string) => !!authValues.user?.permissions?.includes(code),
       }}

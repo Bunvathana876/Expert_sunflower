@@ -19,12 +19,17 @@ import {
   Stethoscope,
   Clock,
   LayoutDashboard,
+  Laptop,
+  LogOut,
 } from "lucide-react";
 import { useAuth } from "../context";
+import { getActiveSessionsApi } from "../api";
+import type { ActiveSessionItem } from "../types";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 export function ProfilePage(): React.JSX.Element {
   const { t } = useTranslation();
-  const { user, isLoading, updateProfile, hasPermission } = useAuth();
+  const { user, isLoading, updateProfile, logoutAllDevices, hasPermission } = useAuth();
 
   const [activeTab, setActiveTab] = useState<"overview" | "details" | "security">("overview");
 
@@ -53,6 +58,49 @@ export function ProfilePage(): React.JSX.Element {
   const [isPasswordSaving, setIsPasswordSaving] = useState<boolean>(false);
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+
+  // Active sessions & sign-out-everywhere state
+  const [sessions, setSessions] = useState<ActiveSessionItem[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState<boolean>(false);
+  const [sessionsError, setSessionsError] = useState<string | null>(null);
+  const [confirmLogoutAllOpen, setConfirmLogoutAllOpen] = useState<boolean>(false);
+  const [isLoggingOutAll, setIsLoggingOutAll] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (activeTab !== "security" || !user) return;
+    let cancelled = false;
+    setSessionsLoading(true);
+    setSessionsError(null);
+    getActiveSessionsApi()
+      .then((res) => {
+        if (!cancelled) {
+          setSessions(res.items);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSessionsError(t("profile.sessions_load_error"));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setSessionsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, user, t]);
+
+  const handleConfirmLogoutAll = async () => {
+    setIsLoggingOutAll(true);
+    try {
+      await logoutAllDevices();
+      setConfirmLogoutAllOpen(false);
+    } finally {
+      setIsLoggingOutAll(false);
+    }
+  };
 
   if (isLoading && !user) {
     return (
@@ -499,9 +547,10 @@ export function ProfilePage(): React.JSX.Element {
         </div>
       )}
 
-      {/* Tab 3: Security / Change Password */}
+      {/* Tab 3: Security / Change Password & Active Sessions */}
       {activeTab === "security" && (
-        <div className="sf-glass-card p-6 sm:p-8 space-y-6">
+        <div className="space-y-6">
+          <div className="sf-glass-card p-6 sm:p-8 space-y-6">
           <div>
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">
               {t("profile.change_password_title")}
@@ -636,7 +685,104 @@ export function ProfilePage(): React.JSX.Element {
             </button>
           </form>
         </div>
+
+          {/* Active Sessions & Device Security */}
+          <div className="sf-glass-card p-6 sm:p-8 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Laptop size={18} className="text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                    {t("profile.sessions_title")}
+                  </h2>
+                  {!sessionsLoading && !sessionsError && (
+                    <span className="px-2 py-0.5 rounded-full text-[0.7rem] font-semibold tabular-nums bg-stone-100 dark:bg-stone-800 text-gray-700 dark:text-gray-300 border border-stone-200 dark:border-stone-700">
+                      {t("profile.sessions_count", { count: sessions.length })}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                  {t("profile.sessions_subtitle")}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setConfirmLogoutAllOpen(true)}
+                disabled={isLoggingOutAll}
+                className="sf-btn sf-btn--danger sf-btn--sm self-start sm:self-auto"
+              >
+                <LogOut size={14} aria-hidden="true" />
+                <span>{t("profile.logout_all_button")}</span>
+              </button>
+            </div>
+
+            {sessionsLoading ? (
+              <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 py-3">
+                <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                <span>{t("common.loading")}</span>
+              </div>
+            ) : sessionsError ? (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-800 dark:text-rose-300 text-xs font-medium"
+              >
+                {sessionsError}
+              </div>
+            ) : sessions.length === 0 ? (
+              <p className="text-xs text-gray-500 dark:text-gray-400 py-2">
+                {t("profile.sessions_empty")}
+              </p>
+            ) : (
+              <ul className="space-y-2.5">
+                {sessions.map((s) => (
+                  <li
+                    key={s.id}
+                    className="p-3.5 rounded-xl bg-stone-100/80 dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="font-mono font-semibold text-gray-800 dark:text-gray-200">
+                        #{s.family_id}
+                      </span>
+                      {s.is_current ? (
+                        <span className="px-2 py-0.5 rounded-full text-[0.68rem] font-semibold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30">
+                          {t("profile.sessions_current_badge")}
+                        </span>
+                      ) : (
+                        <span className="text-gray-500 dark:text-gray-400">
+                          {t("profile.sessions_other_device")}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.72rem] text-gray-600 dark:text-gray-400 tabular-nums">
+                      <span>
+                        {t("profile.sessions_started")}:{" "}
+                        {new Date(s.created_at).toLocaleDateString()}
+                      </span>
+                      <span>
+                        {t("profile.sessions_expires")}:{" "}
+                        {new Date(s.expires_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
       )}
+
+      <ConfirmDialog
+        isOpen={confirmLogoutAllOpen}
+        title={t("profile.logout_all_confirm_title")}
+        message={t("profile.logout_all_confirm_message")}
+        confirmLabel={t("profile.logout_all_button")}
+        cancelLabel={t("common.cancel")}
+        variant="danger"
+        isLoading={isLoggingOutAll}
+        onConfirm={() => void handleConfirmLogoutAll()}
+        onCancel={() => setConfirmLogoutAllOpen(false)}
+      />
     </div>
   );
 }

@@ -567,7 +567,19 @@
     "password_updated_success": "Your password has been changed successfully.",
     "error_current_password_required": "Current password is required to save changes.",
     "error_no_changes": "No changes were made to your username or email.",
-    "error_password_mismatch": "New password and confirmation do not match."
+    "error_password_mismatch": "New password and confirmation do not match.",
+    "sessions_title": "Active Sessions & Devices",
+    "sessions_subtitle": "Review active sign-in sessions and revoke access on lost or shared devices.",
+    "sessions_count": "{{count}} active",
+    "sessions_current_badge": "Current device",
+    "sessions_other_device": "Signed-in session",
+    "sessions_started": "Started",
+    "sessions_expires": "Expires",
+    "sessions_empty": "No active refresh sessions recorded.",
+    "sessions_load_error": "Unable to load active sessions right now.",
+    "logout_all_button": "Sign out all devices",
+    "logout_all_confirm_title": "Sign out everywhere?",
+    "logout_all_confirm_message": "This immediately revokes all active sessions across every phone, tablet, and browser. You will need to sign in again."
   },
   "offline": {
     "banner_offline_mode": "Offline Mode: Working in the field without internet.",

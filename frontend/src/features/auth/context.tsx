@@ -9,7 +9,7 @@ import React, {
   type ReactNode,
 } from "react";
 import { setCsrfToken, setOnRefreshNeeded, setTokenGetter } from "@/api/client";
-import { loginApi, logoutApi, refreshApi, registerApi, updateMeApi } from "./api";
+import { loginApi, logoutAllApi, logoutApi, refreshApi, registerApi, updateMeApi } from "./api";
 import { resetSingleFlight, singleFlightRefresh } from "./refresh";
 import type { LoginCredentials, RegisterCredentials, UpdateMeCredentials, User } from "./types";
 
@@ -48,6 +48,7 @@ interface AuthContextType {
   register: (credentials: RegisterCredentials) => Promise<void>;
   updateProfile: (credentials: UpdateMeCredentials) => Promise<User>;
   logout: () => Promise<void>;
+  logoutAllDevices: () => Promise<number>;
   refreshSession: () => Promise<string | null>;
   hasPermission: (code: string) => boolean;
 }
@@ -226,6 +227,20 @@ export function AuthProvider({ children, onSessionExpired }: AuthProviderProps) 
     }
   }, [handleAuthClear, postAuthSync]);
 
+  const logoutAllDevices = useCallback(async (): Promise<number> => {
+    authEpochRef.current += 1;
+    resetSingleFlight();
+    let revoked = 0;
+    try {
+      const res = await logoutAllApi();
+      revoked = res.revoked_sessions;
+    } finally {
+      handleAuthClear();
+      postAuthSync({ type: "logout" });
+    }
+    return revoked;
+  }, [handleAuthClear, postAuthSync]);
+
   const hasPermission = useCallback(
     (code: string): boolean => {
       if (!user || !user.permissions) return false;
@@ -243,6 +258,7 @@ export function AuthProvider({ children, onSessionExpired }: AuthProviderProps) 
     register,
     updateProfile,
     logout,
+    logoutAllDevices,
     refreshSession,
     hasPermission,
   };

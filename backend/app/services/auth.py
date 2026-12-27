@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.errors import ConflictError, ForbiddenError, UnauthorizedError
 from app.core.rate_limit import RateLimitRule, rate_limiter
 from app.core.security import (
+    compute_token_hash,
     create_access_token,
     create_refresh_token,
     decode_token,
@@ -24,6 +25,8 @@ from app.core.security import (
 from app.models.auth import User
 from app.repositories.user import UserRepository
 from app.schemas.auth import (
+    ActiveSessionListResponse,
+    ActiveSessionResponse,
     LoginRequest,
     RegisterRequest,
     TokenResponse,
@@ -253,3 +256,37 @@ class AuthService:
         updated = await self.user_repo.get_by_id(user.id)
         assert updated is not None
         return user_to_response(updated)
+
+    async def list_active_sessions(
+        self,
+        user_id: int,
+        current_refresh_token: str | None = None,
+    ) -> ActiveSessionListResponse:
+        """Return active refresh-token sessions for `user_id`, flagging the current session."""
+        current_hash: str | None = None
+        if current_refresh_token:
+            with contextlib.suppress(Exception):
+                payload = decode_token(current_refresh_token)
+                jti = payload.get("jti")
+                if payload.get("type") == "refresh" and isinstance(jti, str) and jti:
+                    current_hash = compute_token_hash(jti)
+
+        rows = await token_store.list_active_sessions(self.user_repo.session, user_id)
+        items = [
+            ActiveSessionResponse(
+                id=row.id,
+                family_id=row.family_id[:8],
+                created_at=row.created_at,
+                expires_at=row.expires_at,
+                is_current=bool(current_hash and row.token_hash == current_hash),
+            )
+            for row in rows
+        ]
+        return ActiveSessionListResponse(items=items, total=len(items))
+
+    async def logout_all_devices(self, user_id: int) -> int:
+        """Revoke all active refresh-token sessions for `user_id`."""
+        revoked = await token_store.revoke_all_for_user(self.user_repo.session, user_id)
+        await self.user_repo.session.commit()
+        log.info("security.auth.logout_all", user_id=user_id, revoked_sessions=revoked)
+        return revoked

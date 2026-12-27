@@ -352,6 +352,20 @@ class RefreshTokenStore:
         await db.flush()
         return int(res.rowcount or 0) if isinstance(res, CursorResult) else 0
 
+    async def list_active_sessions(self, db: AsyncSession, user_id: int) -> list[RefreshToken]:
+        """Return all active (unrevoked, unexpired) refresh-token sessions for `user_id`."""
+        now = datetime.now(UTC)
+        res = await db.execute(
+            select(RefreshToken)
+            .where(
+                RefreshToken.user_id == user_id,
+                RefreshToken.revoked_at.is_(None),
+            )
+            .order_by(RefreshToken.created_at.desc())
+        )
+        rows = list(res.scalars().all())
+        return [row for row in rows if _ensure_utc(row.expires_at) > now]
+
     async def cleanup_expired(
         self,
         db: AsyncSession,

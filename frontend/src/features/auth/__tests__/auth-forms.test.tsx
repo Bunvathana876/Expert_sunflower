@@ -21,6 +21,7 @@ describe("Auth Forms", () => {
       register: mockRegister,
       updateProfile: vi.fn(),
       logout: vi.fn(),
+      logoutAllDevices: vi.fn(),
       refreshSession: vi.fn(),
       hasPermission: vi.fn().mockReturnValue(false),
     });

@@ -22,7 +22,9 @@ from app.core.rate_limit import RateLimitRule, get_client_ip, rate_limiter
 from app.models.auth import User
 from app.repositories.user import UserRepository
 from app.schemas.auth import (
+    ActiveSessionListResponse,
     LoginRequest,
+    LogoutAllResponse,
     RegisterRequest,
     TokenResponse,
     UserResponse,
@@ -204,3 +206,39 @@ async def me(
 ) -> UserResponse:
     """Return the profile, role, and permission capabilities of the active user."""
     return user_to_response(current_user)
+
+
+@router.get(
+    "/sessions",
+    response_model=ActiveSessionListResponse,
+    summary="List active device sessions for the current user",
+)
+async def list_sessions(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    refresh_token: Annotated[str | None, Cookie(alias=REFRESH_COOKIE_NAME)] = None,
+) -> ActiveSessionListResponse:
+    """Return active refresh-token sessions belonging to the authenticated user."""
+    service = AuthService(UserRepository(db))
+    return await service.list_active_sessions(current_user.id, refresh_token)
+
+
+@router.post(
+    "/logout-all",
+    response_model=LogoutAllResponse,
+    summary="Revoke all active sessions across all devices",
+)
+async def logout_all(
+    request: Request,
+    response: Response,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    refresh_token: Annotated[str | None, Cookie(alias=REFRESH_COOKIE_NAME)] = None,
+) -> LogoutAllResponse:
+    """Revoke every active refresh-token session for the authenticated user and clear cookies."""
+    attach_csrf_vary_headers(response)
+    validate_csrf_request(request, refresh_token)
+    service = AuthService(UserRepository(db))
+    revoked_count = await service.logout_all_devices(current_user.id)
+    _clear_refresh_cookie(response)
+    return LogoutAllResponse(revoked_sessions=revoked_count)
