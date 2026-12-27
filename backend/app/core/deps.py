@@ -127,3 +127,38 @@ def require_permission(code: str) -> Callable[..., Any]:
             raise ForbiddenError(detail="Access evaluation failed") from exc
 
     return _permission_dependency
+
+
+def require_any_permission(*codes: str) -> Callable[..., Any]:
+    """Dependency factory requiring at least one of the given permission codes.
+
+    MUST fail closed: any unexpected exception during checking raises ForbiddenError (403).
+    """
+
+    async def _any_permission_dependency(
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> User:
+        try:
+            if not any(user.has_permission(code) for code in codes):
+                log.info(
+                    "rbac.permission_denied",
+                    user_id=user.id,
+                    role=user.role.name if user.role else None,
+                    required_any=list(codes),
+                )
+                joined = " or ".join(f"'{c}'" for c in codes)
+                raise ForbiddenError(detail=f"Permission denied: required {joined}")
+
+            return user
+        except ForbiddenError:
+            raise
+        except Exception as exc:
+            log.error(
+                "rbac.check_failed_fail_closed",
+                error=str(exc),
+                user_id=user.id,
+                codes=list(codes),
+            )
+            raise ForbiddenError(detail="Access evaluation failed") from exc
+
+    return _any_permission_dependency

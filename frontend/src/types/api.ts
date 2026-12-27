@@ -299,3 +299,42 @@ export interface RulesetActivateResponse {
   version: string;
   is_active: boolean;
 }
+
+export interface RulesetParamOverrides {
+  lambda_absent?: number;
+  min_confidence?: number;
+  pathognomonic_floor?: number;
+  required_missing_penalty?: number;
+}
+
+export interface RulesetSimulateRequest {
+  answers: Record<number, Answer>;
+  locale: "en" | "km";
+  param_overrides?: RulesetParamOverrides;
+}
+
+export type RankDeltaStatus = "unchanged" | "moved_up" | "moved_down" | "added" | "dropped";
+
+export interface RulesetRankDelta {
+  disease: DiseaseRef;
+  active_rank: number | null;
+  simulated_rank: number | null;
+  rank_change: number | null;
+  status: RankDeltaStatus;
+  active_score: number | null;
+  simulated_score: number | null;
+  active_confidence: number | null;
+  simulated_confidence: number | null;
+}
+
+export interface RulesetSimulateResponse {
+  active_ruleset_version: string;
+  simulated_ruleset_version: string;
+  active_params: Record<string, number>;
+  simulated_params: Record<string, number>;
+  active_outcome: DiagnosisOutcome;
+  simulated_outcome: DiagnosisOutcome;
+  active_results: DiagnosisResult[];
+  simulated_results: DiagnosisResult[];
+  rank_deltas: RulesetRankDelta[];
+}

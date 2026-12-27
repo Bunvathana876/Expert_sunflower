@@ -9,21 +9,25 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import invalidate_catalog_cache
-from app.core.deps import get_db, require_permission
+from app.core.deps import get_db, require_any_permission, require_permission
 from app.core.errors import BadRequestError, NotFoundError
 from app.core.security import token_store
 from app.models.auth import Role, User
 from app.repositories.admin import AdminRepository
+from app.repositories.diagnosis import DiagnosisRepository
 from app.schemas.admin import (
     PaginatedUsersResponse,
     PermissionDetail,
     RolePermissionsRequest,
     RolePermissionsResponse,
     RulesetResponse,
+    RulesetSimulateRequest,
+    RulesetSimulateResponse,
     UpdateUserRequest,
     UserResponse,
 )
 from app.services.audit import AuditService
+from app.services.engine.runner import DiagnosisRunner
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -317,10 +321,12 @@ async def update_role_permissions(
     summary="List all rulesets",
 )
 async def list_rulesets(
-    current_user: Annotated[User, Depends(require_permission("ruleset:manage"))],
+    current_user: Annotated[
+        User, Depends(require_any_permission("ruleset:manage", "disease:update"))
+    ],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> list[RulesetResponse]:
-    """List all diagnostic rulesets (admin only)."""
+    """List all diagnostic rulesets for admins and agronomists."""
     repo = AdminRepository(db)
     rulesets = await repo.list_rulesets()
     
@@ -336,6 +342,34 @@ async def list_rulesets(
         )
         for ruleset in rulesets
     ]
+
+
+@router.post(
+    "/rulesets/{ruleset_id}/simulate",
+    response_model=RulesetSimulateResponse,
+    summary="Dry-run simulate a ruleset and parameter overrides against the live engine",
+)
+async def simulate_ruleset(
+    ruleset_id: int,
+    request: RulesetSimulateRequest,
+    current_user: Annotated[
+        User, Depends(require_any_permission("ruleset:manage", "disease:update"))
+    ],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> RulesetSimulateResponse:
+    """Compare active ruleset output against a candidate ruleset without DB writes."""
+    admin_repo = AdminRepository(db)
+    target_ruleset = await admin_repo.get_ruleset_by_id(ruleset_id)
+    if not target_ruleset:
+        raise NotFoundError(detail=f"Ruleset with ID {ruleset_id} not found")
+
+    runner = DiagnosisRunner(DiagnosisRepository(db))
+    return await runner.simulate(
+        target_ruleset=target_ruleset,
+        answers=request.answers,
+        locale=request.locale,
+        param_overrides=request.param_overrides,
+    )
 
 
 @router.post(

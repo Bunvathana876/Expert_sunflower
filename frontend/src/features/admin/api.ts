@@ -10,7 +10,10 @@ import type {
   RoleItem,
   RoleListResponse,
   RulesetActivateResponse,
+  RulesetItem,
   RulesetListResponse,
+  RulesetSimulateRequest,
+  RulesetSimulateResponse,
 } from "@/types/api";
 
 export type { FeedbackStatus };
@@ -66,13 +69,40 @@ export async function updateAdminUser(
 // Rulesets
 // ---------------------------------------------------------------------------
 
+type RawRulesetItem = Omit<RulesetItem, "params"> & {
+  params?: Record<string, unknown>;
+  parameters?: Record<string, unknown>;
+};
+
 export async function fetchRulesets(): Promise<RulesetListResponse> {
-  return apiFetch<RulesetListResponse>("/admin/rulesets");
+  const raw = await apiFetch<RawRulesetItem[] | { items: RawRulesetItem[] }>("/admin/rulesets");
+  const list = Array.isArray(raw) ? raw : raw.items;
+  return {
+    items: list.map((r) => ({
+      id: r.id,
+      version: r.version,
+      algorithm: r.algorithm,
+      params: r.params ?? r.parameters ?? {},
+      is_active: r.is_active,
+      published_at: r.published_at,
+      published_by: r.published_by,
+    })),
+  };
 }
 
 export async function activateRuleset(rulesetId: number): Promise<RulesetActivateResponse> {
   return apiFetch<RulesetActivateResponse>(`/admin/rulesets/${String(rulesetId)}/activate`, {
     method: "POST",
+  });
+}
+
+export async function simulateRuleset(
+  rulesetId: number,
+  payload: RulesetSimulateRequest,
+): Promise<RulesetSimulateResponse> {
+  return apiFetch<RulesetSimulateResponse>(`/admin/rulesets/${String(rulesetId)}/simulate`, {
+    method: "POST",
+    body: JSON.stringify(payload),
   });
 }
 

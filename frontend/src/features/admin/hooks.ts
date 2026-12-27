@@ -10,6 +10,7 @@ import {
   fetchAdminUsers,
   fetchAnalyticsOverview,
   fetchRulesets,
+  simulateRuleset,
   updateAdminUser,
   updateDisease,
   updateDiseaseSymptoms,
@@ -25,6 +26,7 @@ import {
   type UpdateDiseasePayload,
   type UpdateSymptomPayload,
 } from "./api";
+import type { RulesetSimulateRequest } from "@/types/api";
 
 // ---------------------------------------------------------------------------
 // Analytics Hooks
@@ -105,6 +107,18 @@ export function useActivateRuleset() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin-rulesets"] });
     },
+  });
+}
+
+export function useSimulateRuleset() {
+  return useMutation({
+    mutationFn: ({
+      rulesetId,
+      payload,
+    }: {
+      rulesetId: number;
+      payload: RulesetSimulateRequest;
+    }) => simulateRuleset(rulesetId, payload),
   });
 }
 

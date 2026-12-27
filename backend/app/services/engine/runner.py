@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from decimal import Decimal
+from typing import Literal
 
 from sqlalchemy.exc import IntegrityError
 
@@ -25,7 +26,13 @@ from app.models.enums import (
     DiagnosisAnswer,
     DiagnosisOutcome,
 )
+from app.models.ruleset import Ruleset
 from app.repositories.diagnosis import DiagnosisRepository
+from app.schemas.admin import (
+    RulesetParamOverrides,
+    RulesetRankDelta,
+    RulesetSimulateResponse,
+)
 from app.schemas.diagnosis import (
     AnswerType,
     DiagnosisRequest,
@@ -233,6 +240,107 @@ class DiagnosisRunner:
             results=results,
             next_best_questions=next_questions,
             feedback_prompt=feedback_prompt,
+        )
+
+    async def simulate(
+        self,
+        *,
+        target_ruleset: Ruleset,
+        answers: Mapping[int, AnswerType],
+        locale: str = "en",
+        param_overrides: RulesetParamOverrides | None = None,
+    ) -> RulesetSimulateResponse:
+        """Compare active ruleset against candidate parameters with zero DB writes."""
+        active_ctx = await self._load_engine_context(locale)
+        active_outcome, active_results, _, _ = self._evaluate(
+            ctx=active_ctx,
+            answers=answers,
+            locale=locale,
+        )
+
+        base = target_ruleset.params or {}
+        overrides = param_overrides.model_dump(exclude_none=True) if param_overrides else {}
+        merged_params = EngineParams(
+            lambda_absent=float(overrides.get("lambda_absent", base.get("lambda_absent", 0.5))),
+            min_confidence=float(overrides.get("min_confidence", base.get("min_confidence", 0.35))),
+            pathognomonic_floor=float(
+                overrides.get("pathognomonic_floor", base.get("pathognomonic_floor", 0.85))
+            ),
+            required_missing_penalty=float(
+                overrides.get(
+                    "required_missing_penalty",
+                    base.get("required_missing_penalty", 0.25),
+                )
+            ),
+        )
+
+        sim_ctx = _EngineContext(
+            ruleset_id=target_ruleset.id,
+            ruleset_version=target_ruleset.version,
+            params=merged_params,
+            rules=active_ctx.rules,
+            disease_names=active_ctx.disease_names,
+            symptom_codes=active_ctx.symptom_codes,
+        )
+        sim_outcome, sim_results, _, _ = self._evaluate(
+            ctx=sim_ctx,
+            answers=answers,
+            locale=locale,
+        )
+
+        active_by_slug = {r.disease.slug: r for r in active_results}
+        sim_by_slug = {r.disease.slug: r for r in sim_results}
+        ordered_slugs = [r.disease.slug for r in sim_results] + [
+            r.disease.slug for r in active_results if r.disease.slug not in sim_by_slug
+        ]
+
+        rank_deltas: list[RulesetRankDelta] = []
+        for slug in ordered_slugs:
+            act = active_by_slug.get(slug)
+            sim = sim_by_slug.get(slug)
+            disease_ref = sim.disease if sim else act.disease  # type: ignore[union-attr]
+
+            status: Literal["unchanged", "moved_up", "moved_down", "added", "dropped"]
+            rank_change: int | None = None
+            if act is None and sim is not None:
+                status = "added"
+            elif act is not None and sim is None:
+                status = "dropped"
+            elif act is not None and sim is not None:
+                rank_change = act.rank - sim.rank
+                if rank_change > 0:
+                    status = "moved_up"
+                elif rank_change < 0:
+                    status = "moved_down"
+                else:
+                    status = "unchanged"
+            else:
+                continue
+
+            rank_deltas.append(
+                RulesetRankDelta(
+                    disease=disease_ref,
+                    active_rank=act.rank if act else None,
+                    simulated_rank=sim.rank if sim else None,
+                    rank_change=rank_change,
+                    status=status,
+                    active_score=act.score if act else None,
+                    simulated_score=sim.score if sim else None,
+                    active_confidence=act.confidence if act else None,
+                    simulated_confidence=sim.confidence if sim else None,
+                )
+            )
+
+        return RulesetSimulateResponse(
+            active_ruleset_version=active_ctx.ruleset_version,
+            simulated_ruleset_version=target_ruleset.version,
+            active_params=asdict(active_ctx.params),
+            simulated_params=asdict(merged_params),
+            active_outcome=active_outcome,
+            simulated_outcome=sim_outcome,
+            active_results=active_results,
+            simulated_results=sim_results,
+            rank_deltas=rank_deltas,
         )
 
     async def create_session(
